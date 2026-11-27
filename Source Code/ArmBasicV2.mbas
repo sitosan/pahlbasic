@@ -231,7 +231,7 @@ const
   colormax_min1 = colormax -1
   TFT_SPI_MAX   = 6                                                            ' ser. TFT-Type 1,2,3,4,5,6
   TFT_PAR_MAX   = 9                                                            ' par. TFT-Typen 7,8 (9 ist Arduino)
-  voicemax      = 6                                                            ' max. Anzahl DDS-Generator-Stimmen
+  voicemax      = 16                                                            ' max. Anzahl DDS-Generator-Stimmen
   voicemax_min1 = voicemax -1
   filemax       = 11                                                           ' max. Anzahl geöffneter Dateien auf dem Flash-Chip
   in_build      = 18                                                           ' Anzahl eingebauter Funktionen
@@ -814,6 +814,7 @@ const auchCRCLo as char[256] = (0x00, 0xC0, 0xC1, 0x01, 0xC3, 0x03, 0x02, 0xC2, 
   getsize        = "get size error"
   filehandler    = "filehandler???"
   wrong_int      = " Wrong Interface/Filehandler, Nbr: "
+  wrong_file     = "wrong file type"
   diskspace      = "diskspace insufficent"
   imp_running    = "Impulse Timer is alrady running"
   imp_in_use     = "Impulse Channel is in Use"
@@ -880,8 +881,8 @@ const auchCRCLo as char[256] = (0x00, 0xC0, 0xC1, 0x01, 0xC3, 0x03, 0x02, 0xC2, 
   key4word as key2element[41] = ("0", "1", "2", "3", "kill ", "rcall ", "rstart ", "fkey", "incr ", "decr ", "deffn ", "mean ", "array ", "max ", "min ", "sort ", "gps ", "resume ", "start ", "defpr ", "receive ", "break ", "record ", "play ", "insert ", "stamp ", "inpt ", "i2c ", "28", "led ", "call ", "i2c2 ","32","33","34","35","36","sub ","usb ","'", "40")   ' mit Extender 129  startet mit Zeichen 0 bis 96
   key5word as keyelement[27]  = ("output", " add ", " sbt ", "num", "sensor", "sys", "dir$", "epoch$", " step ", " to ", " start ", "color$", "count$", "sci", "fcount", "icount", "bin ", "hex ", "inkey$", "cls$", "loc$", " as ", " goto ", " gosub ", " off", "gps$", "inkey")  ' ohne Extender  startet mit Zeichen 96 bis Zeichen 122 (anstelle der Kleinbuchstaben)
   key6word as key3element[34] = ("0", "1", "2", "3", "function ", "sub ", "proc ", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "+=", "-=", "*=", "/=", "<<=", ">>=", "&=", "|=", "^=", "true", "false", "e", "pi", "++ ", "-- ")   ' mit Extender 130  startet mit Zeichen 0
-  key7word as key3element[25] = ("0", "1", "2", "3", "jmp ", "ram", "rom", "7", "8", "seed ", "send ", "server ", "lcall ", "rdump ", "rload ", "wdog ", "dds ", "ljmp", "move ", "ed ", "key ", "pipe ", "bload ", "bsave ", "osk ")  ' mit Extender 131  startet mit Zeichen 0
-  
+  key7word as key3element[27] = ("0", "1", "2", "3", "jmp ", "ram", "rom", "7", "8", "seed ", "send ", "server ", "lcall ", "rdump ", "rload ", "wdog ", "dds ", "ljmp", "move ", "ed ", "key ", "pipe ", "bload ", "bsave ", "osk ", "xload ", "xsave ")  ' mit Extender 131  startet mit Zeichen 0
+                              '   0    1    2    3     4       5      6     7    8     9        10        11        12        13        14        15      16       17      18      19     20       21        22       23       24        25       26
 'dow$:                                                                          -----------------------------------------------------------------------
   dowstr_de as dowelement[8]  = ("??", "Montag", "Dienstag", "Mittwoch",  "Donnerstag", "Freitag", "Samstag",  "Sonntag")
   dowstr_en as dowelement[8]  = ("??", "Monday", "Tuesday",  "Wednesday", "Thursday",   "Friday",  "Saturday", "Sunday")
@@ -902,8 +903,8 @@ const
                                             '      0      1       2       3       4         5        6      7        8         9         10        11       12      13     14       15       16        17
 'File Extensions
 const
-  file_ext as keyelement[14]                  = ("PRG", "PBAS", "INC", "TXT", "BMP", "WAV", "MP3", "OGG", "MID", "VGM", "DAT", "INI", "BIN", "HEX")
-                                     '             0      1       2      3      4      5      6      7      8      9      10     11     12     13
+  file_ext as keyelement[16]                  = ("PRG", "PBAS", "INC", "TXT", "BMP", "WAV", "MP3", "OGG", "MID", "VGM", "DAT", "INI", "BIN", "HEX", "TAR", "OLD")
+                                     '             0      1       2      3      4      5      6      7      8      9      10     11     12     13     14    15
 'Ports
 const
   Port_A = 0
@@ -1352,7 +1353,7 @@ DIM
     TFT_SCM_MAX       as word                                                  ' max. Zählerwert
     TFT_NL_Cnt        as word                                                  ' Newlines-Zähler
     TFT_NL_Max        as word                                                  ' max. Anzahl Newlines
-    TFT_SPI_Speed     as word                                                  ' SPI-Bus-Geschwindigkeit fürs TFT
+    TFT_SPI_Speed     as word                                                  ' SPI-Bus-Geschwindigkeit fürs TFT als Potenz von 2: TFT_SPI_Speed=0 entspricht SPI-Teiler 2
     TFT_Bits          as word                                                  ' TFT-Farbdaten-Bits
     xy_bit            as word                                                  ' xy-Touch-Anschlüsse vertauscht
     lr_bit            as word                                                  ' links/rechts-Touch-Anschlüsse vertauscht
@@ -1670,6 +1671,7 @@ dim
   key_ctrl            as byte
   key_shift           as byte
   Fkey                as key_string[4]                                         ' F9...F12  Funktionstastentexte
+  Alt_Fn_Key          as word                                                  ' Switch: alt + Zifferntaste = Funktionstaste 1...10
   nbr_keys            as byte
   nbr_keys_new        as byte
   nbr_keys_last       as byte
@@ -1740,18 +1742,16 @@ dim BME_ID           as byte                                                   '
 'MIDI variables                                                                 -------------------Alle----------------------------------------
 DIM
     midi_on       as word                                                      ' MIDI-Empfang eingeschaltet
-    midi_channel  as word                                                      ' MIDI-Kanal
-    
-    midi_note      as byte
+    midi_channel  as word                                                      ' MIDI-Kanal for Matrix-Keyboard
+    midi_note      as byte                                                     ' MIDI Key Nbr
     midi_mode      as word
-    midi_quadrat   as word
-    midi_kanal     as word
-    midi_key_flag  as word
-    midi_byte_nbr  as word
-    chanel_count   as word
-    midi_channel_nbr  as word[16]
-    midi_channel_counter as longword[16]
-
+    midi_quadrat   as word                                                     ' MIDI Gewichtung
+    midi_kanal     as word                                                     ' MIDI Channel for MIDI Files
+    midi_key_flag  as word                                                     ' MIDI Events Flag
+    midi_byte_nbr  as word                                                     ' MIDI Event Byte Nbr
+    chanel_count   as word                                                     ' automatische/fixe Kanalzuordnung
+    beat_off       as word                                                     ' channel 10 on/off
+    midi_channel_nbr  as word[24]                                              ' MIDI Channels Memory for musical Matrix-Keyboard
     midi_velocity as word                                                      ' MIDI-Anschlag-Stärke
     midi_program  as word                                                      ' MIDI-Instrument
     start_note    as word                                                      ' linke 1. Taste auf Keyboard
@@ -1827,7 +1827,7 @@ sub procedure set_uart_konsole  forward
 sub function  get_one_usb_byte() as byte  forward
 sub function  Init_USB_Host as word  forward
 sub procedure Init_USB_Device  forward
-sub procedure clear_midi_counter forward
+'sub procedure clear_midi_counter forward
 sub procedure process_midi_data  forward
 sub procedure start_MIDI_sound   forward
 sub procedure set_sound  forward
@@ -1873,7 +1873,6 @@ sub procedure snl  forward
 sub procedure unl  forward
 sub procedure OK   forward
 sub procedure uart(dim char_byte as byte)  forward
-'sub procedure sys(dim byref ptext as string, dim hicol as word)  forward
 sub procedure cwt(dim byref ptext as string)    forward
 sub procedure cwtnl(dim byref ptext as string)  forward
 sub procedure swt(dim byref ptext as string)    forward
@@ -1908,7 +1907,7 @@ sub procedure sf_save_startblock(dim prg as longword, dim auto as word, dim file
 sub procedure sf_print_chr(dim char_byte as byte)  forward
 sub procedure clear_pstr forward
 sub function  over_write_quest(dim mode as word) as word forward
-sub procedure spi2_speed(dim speed as longword) forward
+sub procedure spi2_speed(dim speed as word) forward
 sub procedure TFT_clear forward
 sub procedure set_font  forward
 sub function  wait_key2 as byte forward
@@ -2499,6 +2498,12 @@ dim
                 case 0x01, 0x10   output = Keyboard_CtrlKey_de[key_newest]     ' mit Ctrl      "
                 case 0x40         output = Keyboard_AltgrKey_de[key_newest]    ' mit AltGr     "
                 case 0x04         output = Keyboard_AltKey_de[key_newest]      ' mit Alt       "
+                                  if Alt_FN_Key then                           ' Funktionstasten auf den Ziffern 1...0 ?
+                                     if (key_newest>29) and (key_newest<40) then  ' dann übersetzen
+                                        fn_key(key_newest+28,9)                ' Escapesequenz in USB-Puffer
+                                        output=126
+                                     end if
+                                  end if
                 case else         if key_shift then                            ' Umschalttaste
                                      output = Keyboard_ShiftKey_de[key_newest]
                                   else
@@ -2511,6 +2516,12 @@ dim
                  case 0x01, 0x10  output = Keyboard_CtrlKey_us[key_newest]     ' mit Ctrl      "
                  case 0x40        output = Keyboard_AltgrKey_us[key_newest]    ' mit AltGr     "
                  case 0x04        output = Keyboard_AltKey_us[key_newest]      ' mit Alt       "
+                                  if Alt_FN_Key then                           ' Funktionstasten auf den Ziffern 1...0 ?
+                                     if (key_newest>29) and (key_newest<40) then  ' dann übersetzen
+                                        fn_key(key_newest+28,9)                ' Escapesequenz in USB-Puffer
+                                        output=126
+                                     end if
+                                  end if
                  case else        if key_shift then                            ' Umschalttaste
                                      output = Keyboard_ShiftKey_us[key_newest]
                                   else
@@ -3632,15 +3643,25 @@ end sub
 #ifndef 411 then
 sub procedure Timer4_interrupt() iv IVT_INT_TIM4 ics ICS_AUTO                  ' Sound play
     'relay.0=not relay.0
-    TIM4_SR.UIF=0
+    TIM4_SR.UIF=0                                                              ' for / next entfernt - läuft schneller
     sound_phase[0]=sound_phase[0] + sound_offset[0]                            ' links
     sound_phase[2]=sound_phase[2] + sound_offset[2]
     sound_phase[4]=sound_phase[4] + sound_offset[4]
+    sound_phase[6]=sound_phase[6] + sound_offset[6]
+    sound_phase[8]=sound_phase[8] + sound_offset[8]
+    sound_phase[10]=sound_phase[10] + sound_offset[10]
+    sound_phase[12]=sound_phase[12] + sound_offset[12]
+    sound_phase[14]=sound_phase[14] + sound_offset[14]
     sound_phase[1]=sound_phase[1] + sound_offset[1]                            ' rechts
     sound_phase[3]=sound_phase[3] + sound_offset[3]
     sound_phase[5]=sound_phase[5] + sound_offset[5]
-    samplel = (soundbuffer[sound_phase[0] >> 22] * v_modulator[0]) + (soundbuffer[sound_phase[2] >> 22] * v_modulator[2]) + (soundbuffer[sound_phase[4] >> 22] * v_modulator[4])
-    sampler = (soundbuffer[sound_phase[1] >> 22] * v_modulator[1]) + (soundbuffer[sound_phase[3] >> 22] * v_modulator[3]) + (soundbuffer[sound_phase[5] >> 22] * v_modulator[5])
+    sound_phase[7]=sound_phase[7] + sound_offset[7]
+    sound_phase[9]=sound_phase[9] + sound_offset[9]
+    sound_phase[11]=sound_phase[11] + sound_offset[11]
+    sound_phase[13]=sound_phase[13] + sound_offset[13]
+    sound_phase[15]=sound_phase[15] + sound_offset[15]
+    samplel = (soundbuffer[sound_phase[0] >> 22] * v_modulator[0]) + (soundbuffer[sound_phase[2] >> 22] * v_modulator[2]) + (soundbuffer[sound_phase[4] >> 22] * v_modulator[4]) + (soundbuffer[sound_phase[6] >> 22] * v_modulator[6]) + (soundbuffer[sound_phase[8] >> 22] * v_modulator[8]) + (soundbuffer[sound_phase[10] >> 22] * v_modulator[10]) + (soundbuffer[sound_phase[12] >> 22] * v_modulator[12]) + (soundbuffer[sound_phase[14] >> 22] * v_modulator[14])
+    sampler = (soundbuffer[sound_phase[1] >> 22] * v_modulator[1]) + (soundbuffer[sound_phase[3] >> 22] * v_modulator[3]) + (soundbuffer[sound_phase[5] >> 22] * v_modulator[5]) + (soundbuffer[sound_phase[7] >> 22] * v_modulator[7]) + (soundbuffer[sound_phase[9] >> 22] * v_modulator[9]) + (soundbuffer[sound_phase[11] >> 22] * v_modulator[11]) + (soundbuffer[sound_phase[13] >> 22] * v_modulator[13]) + (soundbuffer[sound_phase[15] >> 22] * v_modulator[15])
     DAC_DHR12R1 = integer(samplel * g_modulator) + null_line
     DAC_DHR12R2 = Integer(sampler * g_modulator) + null_line
 end sub
@@ -4893,7 +4914,7 @@ end sub
 sub procedure Array_print_chr(dim pchar as char)                               ' 1 Zeichen ins Textarray drucken
     if Text_Split then                                                         ' Texte mit newline werden in einzelne Strings aufgeteilt
        if text_escape_mode=0 then                                              ' entfärben
-          if pchar>31 then                                                     ' druckbares Zeichen
+          if (pchar>31) or (pchar=9) then                                      ' druckbares Zeichen / Tabulator
              if char_pointer<(textlineslen -1) then                            ' passt in die Zeile?
                 ccm_ram_write_byte(pchar, text_pointer + char_pointer)         ' dann speichern
                 inc(char_pointer)                                              ' nächste Zeichenposition
@@ -5070,31 +5091,6 @@ end sub
 sub procedure print_f                                                          ' Text ausgeben  (wird gelistet)
     while   pstr[uz] > 0   print_chr(pstr[uz])  inc(uz)   wend
 end sub
-
-'sub procedure sys(dim byref ptext as string, dim hicol as word)                ' System-Meldung normal  hicol: 0=mit NewLine,  1=mit Newline + HiColor
-'dim sptr  as ^byte volatile                                                    '                               3=ohne NewLine, 5=keine Farbwerte senden, kein Newline
-'dim pchar as byte  volatile                                                    '                               8=immer ohne newline, 9=immer mit newline
-'
-'    if sys_flag=1 then  exit end if                                            ' System-Meldung unterdrückt?
-'    if (pmode=1) and (perror=0) and (hicol<8) then  exit end if
-'    if hicol=1 then
-'       if hiliting then
-'          set_konsole_color(6,1,0)
-'       end if
-'    else
-'        if (hicol<4) or (hicol>7) then
-'           set_system_color
-'        end if
-'    end if
-'    if (hicol<2) or (hicol>8) then
-'       cnl
-'    end if
-'    sptr = @ptext[0]
-'    while sptr^ > 0
-'          pchar= sptr^
-'          con(pchar)  inc(sptr)                                                ' senden
-'    wend
-'end sub
 
 #ifndef 411 then
 sub procedure checkusb                                                         ' USB prüfen, bevor gesendet wird
@@ -5481,10 +5477,10 @@ sub procedure uart_esc                                                         '
     uart(27)  uart("[")
 end sub
 
-'sub procedure set_terminal_window(dim w_hight, w_with as word)                 ' TeraTerm-Fenster einstellen
-'    con_esc
-'    con("8")  con(";")  con(byte(w_hight) +48)  con(";")  con(byte(w_with) +48)  con("t")
-'end sub
+sub procedure set_terminal_window(dim w_hight, w_with as word)                 ' TeraTerm-Fenster einstellen
+    con_esc
+    con("8")  con(";")  con(byte(w_hight) +48)  con(";")  con(byte(w_with) +48)  con("t")
+end sub
 
 Sub procedure set_konsole_color(dim coleur, intens, hcolor as word)            ' set konsole text foreground colour
     con_esc
@@ -7028,9 +7024,9 @@ sub procedure get_coord_raw
 dim a, b, c, d as word volatile                                                ' Koordinatenzwischenspeicher
 
     #ifndef 411 then
-    spi2_speed(128)
+    spi2_speed(_SPI_FPCLK_DIV128)
     #else
-    spi2_speed(64) '64)
+    spi2_speed(_SPI_FPCLK_DIV64)
     #endif
     c=0  d=0
     T_CS=0
@@ -7078,25 +7074,10 @@ dim a, b, c, d, e, n as longword volatile
     if (a < TFT_With) and (b < TFT_Hight) then  x_coord=a   y_coord=b    result=1  end if
 end sub
 
-sub procedure spi2_speed(dim speed as longword)
-    select case speed
-      case 2
-      SPI2_Init_Advanced(_SPI_FPCLK_DIV2,   _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
-      case 4
-      SPI2_Init_Advanced(_SPI_FPCLK_DIV4,   _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
-      case 8
-      SPI2_Init_Advanced(_SPI_FPCLK_DIV8,   _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
-      case 16
-      SPI2_Init_Advanced(_SPI_FPCLK_DIV16,  _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
-      case 32
-      SPI2_Init_Advanced(_SPI_FPCLK_DIV32,  _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
-      case 64
-      SPI2_Init_Advanced(_SPI_FPCLK_DIV64,  _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
-      case 128
-      SPI2_Init_Advanced(_SPI_FPCLK_DIV128, _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
-      case 256
-      SPI2_Init_Advanced(_SPI_FPCLK_DIV256, _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
-    end select
+sub procedure spi2_speed(dim devshift as word)
+
+'   (2<<devshift)=devider    (devshift=0...7  entspricht  Teiler 2...256   0=2, 1=4, 2=8, 3=16, 4=32, 5=64, 6=128, 7=256)
+    SPI2_Init_Advanced(byte(devshift), _SPI_MASTER OR _SPI_8_BIT OR _SPI_CLK_IDLE_LOW OR _SPI_FIRST_CLK_EDGE_TRANSITION OR _SPI_MSB_FIRST OR _SPI_SS_DISABLE OR _SPI_SSM_ENABLE OR _SPI_SSI_1, @_GPIO_MODULE_SPI2_PB13_14_15)
 end sub
 
 'TFT Routinen
@@ -8299,14 +8280,14 @@ dim   dumy as short volatile
     SD_timeout.init_timeout = 10000000
     Mmc_SetTimeoutCallback(SD_timeout, @Mmc_TimeoutCallback)
     delay01
-    spi2_speed(64)
+    spi2_speed(_SPI_FPCLK_DIV64)
     SPI_Set_Active(@SPI2_Read, @SPI2_Write)
     Mmc_Set_Interface(_MMC_INTERFACE_SPI)                                      ' Set SPI interface
     int2_off  result = FAT32_Init()  int2_on
     delay01
     if result<0 then  clearbit(SD_Card_started,1) exit end if
     setbit(SD_Card_started,1)
-    if TFT_started=0 then  TFT_SPI_Speed=16    end if
+    if TFT_started=0 then  TFT_SPI_Speed=_SPI_FPCLK_DIV16 end if
     spi2_speed(TFT_SPI_Speed)
     int2_off  result = FAT32_GetFreeSpace(@freeClusts, @bytesPerCluster)  int2_on
     delay01
@@ -8327,11 +8308,11 @@ dim   dumy as short volatile
     SD_timeout.init_timeout = 10000000
     Mmc_SetTimeoutCallback(SD_timeout, @Mmc_TimeoutCallback)
     delay01
-    spi2_speed(64)
+    spi2_speed(_SPI_FPCLK_DIV64)
     SPI_Set_Active(@SPI2_Read, @SPI2_Write)
     int2_off  result = FAT32_Init()  int2_on
     delay01
-    if TFT_started=0 then  TFT_SPI_Speed=16    end if
+    if TFT_started=0 then  TFT_SPI_Speed=(_SPI_FPCLK_DIV16) end if
     spi2_speed(TFT_SPI_Speed)
     if result<0 then  SD_Card_started=0  exit  end if
     SD_Card_started=1
@@ -8354,13 +8335,13 @@ dim   dumy as short volatile
     SD_timeout.init_timeout = 10000000
     Mmc_SetTimeoutCallback(SD_timeout, @Mmc_TimeoutCallback)
     delay01
-    spi2_speed(64)
+    spi2_speed(_SPI_FPCLK_DIV64)
     SPI_Set_Active(@SPI2_Read, @SPI2_Write)
     int2_off  result = FAT32_Init()  int2_on
     delay01
-    if TFT_started=0 then  TFT_SPI_Speed=16    end if
+    if TFT_started=0 then  TFT_SPI_Speed=_SPI_FPCLK_DIV16 end if
     spi2_speed(TFT_SPI_Speed)
-    if result<0 then  SD_Card_started=0  exit  end if
+    if result<0 then  SD_Card_started=0  exit end if
     SD_Card_started=1
     int2_off  result = FAT32_GetFreeSpace(@freeClusts, @bytesPerCluster)  int2_on
     delay01
@@ -8410,12 +8391,12 @@ dim   dumy as short volatile
     SD_timeout.init_timeout = 10000000
     Mmc_SetTimeoutCallback(SD_timeout, @Mmc_TimeoutCallback)
     delay01
-    spi2_speed(64)
+    spi2_speed(_SPI_FPCLK_DIV64)
     SPI_Set_Active(@SPI2_Read, @SPI2_Write)
     Mmc_Set_Interface(_MMC_INTERFACE_SPI)                                      ' Set SPI interface
     int2_off  result = FAT32_Init()  int2_on
     delay01
-    TFT_SPI_Speed=16
+    TFT_SPI_Speed=_SPI_FPCLK_DIV16
     spi2_speed(TFT_SPI_Speed)
     if result<0 then  
        clearbit(SD_Card_started,1) 
@@ -8463,7 +8444,7 @@ dim error       as short volatile
     swtnl("formatting media, all Data will be lost")
     if over_write_quest(0)=0 then  exit end if
     swtnl("please wait a minute or two ...")
-    spi2_speed(64)
+    spi2_speed(_SPI_FPCLK_DIV64)
     int2_off  error = FAT32_Format(@pstr)  int2_on
     if error<0 then  p19  swtnl("formatting Error ")  spr(FAT32_GetError) exit end if
     error = init_SD_Card
@@ -9416,30 +9397,32 @@ end sub
 sub procedure Init_All_TFT(dim modus as word)                                  ' modus=0: read config bit for palette use
 dim n as word volatile                                                         ' modus=1: do not read config
 
-    tft_type = (RTC_BKP5R >> 25) and 15
-    if (tft_type=1) or (tft_type=6) then
-       use_palette=1
-       DBP_ON  clearbit(RTC_BKP5R,24)  DBP_OFF
+    tft_type = (RTC_BKP5R >> 25) and 15                                        ' Konfiguration TFT-Type laden
+    if (tft_type=1) or (tft_type=6) then                                       ' dürfen nur mit Palette betrieben werden
+       use_palette=1                                                           ' erzwingen
+       DBP_ON  clearbit(RTC_BKP5R,24)  DBP_OFF                                 ' falsche Konfiguration überschreiben
        for n=0 to palettemax -1
-           cl_palette[n] = palette_colors24[n]
+           cl_palette[n] = palette_colors24[n]                                 ' 24 Bit Palette laden
        next n
-    else
+    else                                                                       ' alle anderen TFTs
         for n=0 to palettemax -1
-            cl_palette[n] = palette_colors16[n]
+            cl_palette[n] = palette_colors16[n]                                ' 16 Bit Palette laden
         next n
     end if
-    if modus=0 then
+    if modus=0 then                                                            ' Konfiguration laden?
        if testbit(RTC_BKP5R,24) =0 then
           use_palette=1
        else
            use_palette=0
        end if
+       small_font=testbit(RTC_BKP5R,21)                                        ' 0=Courier 8x16   1=Lucida 7x11
+       TFT_cursor_form=testbit(RTC_BKP5R,5)                                    ' 0=Einfügemodus   1=Überschreibmodus
     end if
     if tft_type=0 then
        #ifndef 411 then
-       TFT_SPI_Speed=4
+       TFT_SPI_Speed=_SPI_FPCLK_DIV4
        #else
-       TFT_SPI_Speed=8
+       TFT_SPI_Speed=_SPI_FPCLK_DIV8
        #endif
        spi2_speed(TFT_SPI_Speed)
        exit
@@ -9449,11 +9432,9 @@ dim n as word volatile                                                         '
     else  
         TFT_Invers8=0   TFT_Invers16=0      TFT_Invers32=0
     end if
-    small_font=testbit(RTC_BKP5R,21)                                           ' 0=Courier 8x16   1=Lucida 7x11
     TFT_font=0   TFT_Spalte=0   TFT_Zeile=0   TFT_cursor=0   
-    TFT_cursor_form = RTC_BKP5R.5                                              ' 0=Einfügemodus   1=Überschreibmodus
-    TFT_Scroll_Cnt=1   TFT_SCM=0   TFT_NL_Cnt=0   TFT_NL_Max=0    TFT_Umbruch=0   TFT_SCM_MAX=0   TFT_Color_Mode=1
-    longword_to_float(RTC_BKP0R)   X_factor = resultat   longword_to_float(RTC_BKP1R)  Y_factor = resultat
+    TFT_Scroll_Cnt=1   TFT_SCM=0   TFT_NL_Cnt=0   TFT_NL_Max=0   TFT_Umbruch=0   TFT_SCM_MAX=0   TFT_Color_Mode=1
+    longword_to_float(RTC_BKP0R)   X_factor = resultat   longword_to_float(RTC_BKP1R)   Y_factor = resultat
     X_offset = integer(RTC_BKP2R >>16)              Y_offset = integer(RTC_BKP2R and 0xFFFF)
     xy_bit=testbit(RTC_BKP3R,0)    lr_bit=testbit(RTC_BKP3R,1)   ou_bit=testbit(RTC_BKP3R,2)
     'cnl print_float(X_factor) uart(",")   print_float(y_factor) uart(",")
@@ -9461,9 +9442,9 @@ dim n as word volatile                                                         '
     select case tft_type
       case 1,6                                                                 ' ILI9488, ST7796 SPI
            #ifndef 411 then
-           TFT_SPI_Speed=4
+           TFT_SPI_Speed=_SPI_FPCLK_DIV4
            #else
-           TFT_SPI_Speed=8
+           TFT_SPI_Speed=_SPI_FPCLK_DIV8
            #endif
            spi2_speed(TFT_SPI_Speed)   TFT_scroll_mode=0   TFT_Bits=24         ' 0=cannot scroll, 1=Softscroll, 2=Hardscroll
            TFT_set_LCD_Dimensions(TFT_Type)                                    ' Hight, With, Portrait/Landscape, Offsets etc.
@@ -9474,9 +9455,9 @@ dim n as word volatile                                                         '
            
       case 2                                                                   ' ILI9341 SPI
            #ifndef  411 then
-           TFT_SPI_Speed=16
+           TFT_SPI_Speed=_SPI_FPCLK_DIV16
            #else
-           TFT_SPI_Speed=16                                                    ' slow Driver Chip
+           TFT_SPI_Speed=_SPI_FPCLK_DIV16                                      ' slow Driver Chip
            #endif
            spi2_speed(TFT_SPI_Speed)
            TFT_set_LCD_Dimensions(TFT_Type)                                    ' Hight, With, Portrait/Landscape, Offsets etc.
@@ -9492,9 +9473,9 @@ dim n as word volatile                                                         '
            
       case 3,4,5                                                               ' ST7789V SPI  3 - speziell für das 2,25" IPS-TFT-Display mit 284x76 Pixeln
            #ifndef  411 then                                                   '              4 - Standart 320x240 Pixel
-           TFT_SPI_Speed=8                                                     '              5 - 135x240 Pixel
+           TFT_SPI_Speed=_SPI_FPCLK_DIV8                                       '              5 - 135x240 Pixel
            #else
-           TFT_SPI_Speed=16
+           TFT_SPI_Speed=_SPI_FPCLK_DIV16
            #endif
            spi2_speed(TFT_SPI_Speed)
            TFT_set_LCD_Dimensions(TFT_Type)
@@ -9517,7 +9498,7 @@ dim n as word volatile                                                         '
           #ifndef WeAct then
             #ifndef PyBoard then                                               ' Nur ZG / VG
       case 7,8                                                                 ' SSD1963 16Bit parallel
-           TFT_SPI_Speed=4
+           TFT_SPI_Speed=_SPI_FPCLK_DIV4
            spi2_speed(TFT_SPI_Speed)
            TFT_set_LCD_Dimensions(TFT_Type)
            GPIO_Digital_Output(@GPIOF_BASE, _GPIO_PINMASK_All)
@@ -9539,7 +9520,7 @@ dim n as word volatile                                                         '
            exit
            
       case 9                                                                   ' HX8357C parallel
-           TFT_SPI_Speed=4
+           TFT_SPI_Speed=_SPI_FPCLK_DIV4
            spi2_speed(TFT_SPI_Speed)
            TFT_set_LCD_Dimensions(TFT_Type)
            TFT_Rotate_180(1)
@@ -9663,7 +9644,7 @@ sub function interface_error(dim intfce as word) as word
       case 4    if (i2c2_on=1)      then result=19 end if                      ' Schnittstelle 4 belegt von I2C2
       case 5    if (usb1_started=0) then result=19 end if                      ' USB Device nicht gestartet
       case 6    if (usb0_started=0) then result=19 end if                      ' USB Host nicht gestartet
-      case 7    if (TFT_started =0) then result=19 end if                      ' TFT nicht gestartet
+      case 7    if (TFT_started =0) then swtnl(tft_not_ready)  result=19 end if  ' TFT nicht gestartet
       case 9    if (TFT_started =0)  or (usb0_started=0) or (tft_type=5) then result=19 end if  ' TFT oder USB Host nicht gestartet / TFT LCD zu klein
       case 31   if (usb0_started=0) then result=01 end if                      ' USB Host nicht gestartet
                 if (TFT_started =0) then result=01 end if                      ' TFT nicht gestartet
@@ -10363,7 +10344,7 @@ end sub
 sub procedure clear_midi_volume
 dim n as word volatile
 
-    for n=0 to 15
+    for n=0 to voicemax_min1
         channel_volume[n]=1.0
         channel_expr[n]=1.0
     next n
@@ -10773,6 +10754,7 @@ dim error as short volatile
    end if
    prog_nr=0
    clear_buffers
+   Alt_Fn_Key=testbit(RTC_BKP8R,24)
    actual_line=0   clear_listline
    swtnl("hardware configuration ready, Hardware-Errors: ")   spr(hwfault)
 end sub
@@ -11589,7 +11571,7 @@ sub function what_contens_has_this_adress(dim adres as longword) as word
 dim ptr1, ptr2 as longword volatile
 
     if (adres >= longword(prog_mem)) and (adres < longword(prog_mem + progmax)) then
-       if progend < (prog_mem +6) then  p22  swtnl(noprog) exit end if
+       if progend < (prog_mem +5) then  p22  swtnl(noprog) exit end if
        if adres=0 then
           result=11 exit                                                       ' 11=Programmzeile0
        end if
@@ -13788,11 +13770,13 @@ select case test
       end select
  case "x" ' x
       select case test1
-        case "o"  token = 188         increment = 3                            ' xor
+        case "l"  token=25            increment=5            ext_flag=4        ' xload
+        case "s"  token=26            increment=5            ext_flag=4        ' xsave
+        case "o"  token = 188         increment=3                              ' xor
       end select
  case "y"
       if test1 = "e" then                                                      ' year
-         token = 209                  increment = 4
+         token = 209                  increment=4
       end if
  case "%", ";", "\", "_"
       token = test
@@ -14364,7 +14348,7 @@ dim wordvar as word volatile
       case 208  resultat = extended(get_months(0))                             ' Monat
       case 209  resultat = extended(get_years(0) + 2000)                       ' Jahr
       #ifndef 411 then
-      case 206  resultat = extended(tremolo * 111.11)                          ' tremolo
+      case 206  resultat = extended(tremolo * 100.0)                           ' tremolo
       case 210  resultat = extended(dac)                                       ' dac
       #endif
       case 211  resultat = extended(merror)                                    ' err
@@ -14421,7 +14405,7 @@ dim wordvar as word volatile
       case 230   resultat = extended(get_hours(0))                             ' Stunden
       case 232   wordvar = diginput and diginpMask                             ' diginp
       #ifndef 411 then
-      case 231   resultat = g_modulator *100                                   ' volume
+      case 231   resultat = g_modulator *100.0                                 ' volume
       case 233   resultat = extended(release)                                  ' release
       case 234   resultat = extended(vibrato * 100.0)                          ' vibrato
       #endif
@@ -15694,7 +15678,7 @@ dim k     as byte volatile
     dec(l)
     #endif
     if m=2 then                                                                ' spi send
-       spi2_speed(32)
+       spi2_speed(_SPI_FPCLK_DIV32)
        clearbit(relay,l)
        delay_us(1)
        SPI1_Write(k)
@@ -15704,7 +15688,7 @@ dim k     as byte volatile
        exit
     end if
     if m=3 then                                                                ' spi read
-       spi2_speed(32)
+       spi2_speed(_SPI_FPCLK_DIV32)
        n = get_var_list(3, 4)                                                  ' holt Variablenliste (4 = ignoriere Errors)
        if n<3 then  p02  swtnl(parameters) exit end if
        clearbit(relay,l)
@@ -15770,22 +15754,23 @@ dim overwrite     as word       volatile
     if is_any_str(pos) then
        pos2=select_str(pos,3)
        SPI_Set_Active(@SPI2_Read, @SPI2_Write)
-       mstr=progname   uppercase   qstr=pstr   progname=pstr
-       l_resultat=longword(file_ext_test)
-       if file_ext < Any_File then
-           if l_resultat <> file_ext then  p13  swtnl("wrong file type") exit end if   ' File Extension stimmt nicht überein
+       mstr=progname   uppercase   progname=pstr
+       l_resultat=longword(file_ext_test)                                      ' Filetyp ermitteln
+       if file_ext < Any_File then                                             ' Wunsch-Filetyp angegeben? dann prüfen
+           if l_resultat <> file_ext then  p13  swtnl(wrong_file) exit end if  ' File Extension stimmt nicht überein
        end if
-       int2_off  dumy = FAT32_Exists(@progname)  int2_on
+       int2_off  dumy =FAT32_Exists(@progname)  int2_on                        ' File existiert?
        if dumy<0 then  p19  swtnl(sd_read_err)  spr(FAT32_GetError)      exit end if
+       int2_off  ferror=FAT32_Size(@progname, @filesize)  int2_on              ' Dateigrösse
        if modus=0 then                                                         ' open for read
           if dumy=0 then  perror=18 exit end if
           int2_off  result = FAT32_Open(@progname, FILE_READ)  int2_on
-          if result<0 then  p19  swtnl(fileopen)     spr(FAT32_GetError)    exit end if
+          if result<0 then  p19  swtnl(fileopen)   spr(FAT32_GetError)   exit end if
        else                                                                    ' open for write
            ferror=SD_card_set_time
            if dumy>0 then                                                      ' Datei existiert?
               if pmode=0 then
-                 if over_write_quest(0)=0 then     perror=23  result= -32   exit end if
+                 if over_write_quest(0)=0 then     perror=23  result=-32 exit end if
               end if
               mstr = pstr + ".OLD"
               int2_off  dumy = FAT32_Rename(@pstr, @mstr)  int2_on
@@ -15793,8 +15778,10 @@ dim overwrite     as word       volatile
            end if
            int2_off  result = FAT32_Open(@pstr, FILE_WRITE)  int2_on
            if result<0 then  p19   swtnl(sd_read_err)   spr(FAT32_GetError) exit end if
+           int2_off  dumy = FAT32_Rename(@pstr, @mstr)  int2_on
+           qstr=mstr
        end if
-       if progline[pos2] = "," then  w_resultat = calculate_exp(pos2 +1)  else  w_resultat=0 end if    ' ????
+       if progline[pos2] = "," then  w_resultat = calculate_exp(pos2 +1) else  w_resultat=0 end if    ' ????
        pstr=progname   progname=mstr
     else
         p02
@@ -15972,17 +15959,16 @@ end sub
 
 sub function fmod(dim anz, factor1, factor2, factor3 as word, dim phaseshift1, phaseshift2, phaseshift3 as float) as word
         select case anz
-          case 4    for result=0 to 1023                                       ' 1 Operator
+          case 4    for result=0 to 1023                                       ' 1 Operator        <-op1
                         soundbuffer[result] = integer(sinus[(result + integer(phaseshift1 * sinus[(result * factor1) and 1023])) and 1023] * 2047.0)
                     next result
           case 5
-                    for result=0 to 1023                                       ' 2 Operators
-                        'soundbuffer[result] = integer(sinus[integer(result + phaseshift1 * sinus[(result + integer(phaseshift2 * sinus[(result * factor1) and 1023])) and 1023]) and 1023] * 2047.0)
-                         soundbuffer[result] = integer(sinus[(result + integer(phaseshift1 * sinus[(result*factor2 + integer(phaseshift2 * sinus[(result * factor1) and 1023])) and 1023])) and 1023] * 2047.0)
+                    for result=0 to 1023                                       ' 2 Operators       <-op1<-op2
+                         soundbuffer[result] = integer(sinus[(result + integer(phaseshift1 * sinus[(result*factor1 + integer(phaseshift2 * sinus[(result * factor2) and 1023])) and 1023])) and 1023] * 2047.0)
                     next result
-          case 6
-                    for result=0 to 1023                                       ' 3 Operators
-                        soundbuffer[result] = integer(sinus[(result + integer(phaseshift1*sinus[(result*factor3 + integer(phaseshift2 * sinus[(result*factor2 + integer(phaseshift3 * sinus[(result * factor1) and 1023])) and 1023])) and 1023])) and 1023] * 2047.0)
+          case 6                                                               '                        |<-op3
+                    for result=0 to 1023                                       ' 3 Operators       <-op1|<-op2
+                        soundbuffer[result] = integer(sinus[(result + integer(phaseshift1 * sinus[(result*factor1 + integer(phaseshift2 * sinus[(result * factor2) and 1023]) + integer(phaseshift3 * sinus[(result * factor3) and 1023])) and 1023])) and 1023] * 2047.0)
                     next result
         end select
 end sub
@@ -17673,6 +17659,12 @@ select case progline[2]
                      case 48   DBP_ON  RTC_BKP5R.17=0  DBP_OFF                 ' DE
                      case else p13 exit
                    end select
+         case 122                                                              '
+                   select case progline[5]
+                     case 49   DBP_ON  RTC_BKP8R.24=1  DBP_OFF                 ' Ziffern + Alt = Funktionstaste  on
+                     case 48   DBP_ON  RTC_BKP8R.24=0  DBP_OFF                 ' Ziffern + Alt = Funktionstaste  off
+                     case else p13 exit
+                   end select
          case 114                                                              ' "r"  ROM-Start
                    if flash_size<1024 then p19  swtnl(small_flash) exit end if
                    select case progline[5]
@@ -17736,12 +17728,13 @@ select case progline[2]
          case else p13 exit                                                    ' Bit 1  peek   Word16    Bit 9   0=USB aktiviert
        end select                                                              ' Bit 2  peek   Long32    Bit10   0=USB-Konsole on
                                                                                ' Bit 3  peek   Float64   Bit11   0=morse sound  1=morse relais 16
+                                                                               
   case 137                                                                     ' LCD-Display  ------------------------------------------------------------
        merker = longword(calculate_exp(4))
        DBP_ON
        select case merker
          #ifndef 411 then
-         case 0,1,2,3,4,5,6,7,8,9,10 ',11,12,13,14,15                            ' Display-Type
+         case 0,1,2,3,4,5,6,7,8,9,10 ',11,12,13,14,15                          ' Display-Type
               RTC_BKP5R.25=merker.0  RTC_BKP5R.26=merker.1  RTC_BKP5R.27=merker.2   RTC_BKP5R.28=merker.3
          #else
          case 0,1,2,3,4,5,9                                                    ' Display-Type
@@ -18318,101 +18311,156 @@ sub function play_midi(dim handle as short, dim modus as word, dim sfactor as fl
 const DDS=0
 const DDS2=1
 const SYNTH=2
-
-  #ifdef 407ZG then
-  const Bufferlen=16384 +8192
-  #else
-  const Bufferlen=16384 +8192 +8192
-  #endif
-dim   last_midi_byte                as  byte        volatile
-dim   ferror                        as  short       volatile
-dim   n_bytes, n                    as  word        volatile
-dim   jump, set_flag                as  word        volatile
-dim   midiformat, anzahl_Tracks     as  word        volatile
-dim   quater_per_min, muart, canal, no_write  as  word        volatile
+const Bufferlen=512
+const Hyst=Bufferlen*3/4
+dim   last_midi_byte                          as  byte        volatile
+dim   ferror                                  as  short       volatile
+dim   n_bytes, n, k,l                         as  word        volatile
+dim   jump, set_flag                          as  word        volatile
+dim   midiformat, anzahl_Tracks               as  word        volatile
+dim   quater_per_min, muart, no_write, Klang  as  word        volatile
 dim   midi_tempo                              as  float       volatile
-dim   MTrk_ende                               as ^byte        volatile
+dim   test                                    as  float       volatile
+dim   MTrk_ende                               as longword     volatile
 dim   byte_pointer                            as ^byte        volatile
+dim   MIDI_Pointer                            as  longword    volatile
 dim   MTrk_lang                               as  longword    volatile
+dim   Bufferadr                               as  longword    volatile
 dim   MTrk_start                              as  longword    volatile
+dim   MIDI_start                              as  longword    volatile
 dim   deltatime                               as  longword    volatile
 dim   microsec_per_beat                       as  longword    volatile
 dim   file_size                               as  longword    volatile
 dim   midi_buffer                             as  byte[Bufferlen] volatile
 
-    
     if perror then exit end if
     result=handle
     if handle<0 then  p19  swtnl(filenotopen) exit end if                      ' Fehler beim Öffnen
     int2_off   ferror=FAT32_Size(@pstr, @file_size)   int2_on
-    if file_size>Bufferlen then
-       file_size=Bufferlen
-    end if
-    int2_off   ferror=FAT32_Read(handle, @midi_buffer, file_size)  int2_on     ' Header einlesen
+    int2_off   ferror=FAT32_Read(handle, @midi_buffer, Bufferlen)  int2_on     ' Header einlesen
     if ferror<0 then  p19  swtnl(filehandler)   spr(handle)  scon(32)  SD_Close_Handle(handle) exit end if
-    int2_off   ferror=FAT32_Close(handle)   int2_on
-    int2_off   ferror=FAT32_GetError        int2_on
     if (midi_buffer[00]<>"M") or (midi_buffer[01]<>"T") or (midi_buffer[02]<>"h") or (midi_buffer[03]<>"d") then
        wrong_midi_header(handle) exit
     end if
-    midiformat   =get_16Bit_MIDI_Data(@midi_buffer[08])   'swtnl("format: ")       prl(midiformat)
-    anzahl_Tracks=get_16Bit_MIDI_Data(@midi_buffer[10])   'swtnl("Tracks: ")       prl(anzahl_Tracks)
-    if (midiformat>0) or (anzahl_Tracks>1) then  p19  swtnl("MIDI-Format not supported")  wrong_midi_header(handle) exit end if
-    quater_per_min=get_16Bit_MIDI_Data(@midi_buffer[12])   'swtnl("Beats/Sec.: ")  prl(quater_per_min/4)
+    midiformat   =get_16Bit_MIDI_Data(@midi_buffer[08])   'cwtnl("format: ")       prl(midiformat)
+    anzahl_Tracks=get_16Bit_MIDI_Data(@midi_buffer[10])   'cwtnl("Tracks: ")       prl(anzahl_Tracks)
+    if (midiformat>0) or (anzahl_Tracks>1) then  p19  cwtnl("MIDI-Format not supported")  wrong_midi_header(handle) exit end if
+    quater_per_min=get_16Bit_MIDI_Data(@midi_buffer[12])   'cwtnl("Beats/Sec.: ")  prl(quater_per_min/4)
     midi_tempo=6000.0/(quater_per_min*4)
     MTrk_start=14
     while (midi_buffer[MTrk_start] <> "M") and (midi_buffer[MTrk_start+01]<>"T") and (midi_buffer[MTrk_start+02]<>"r") and (midi_buffer[MTrk_start+03]<>"k")
           inc(MTrk_start)
           if MTrk_start>127 then p19  wrong_midi_header(handle) exit end if
     wend
-    MTrk_lang=get_32Bit_MIDI_Data(@midi_buffer[MTrk_start+04])       'swtnl("Tracklänge: ")   prl(MTrk_lang)
-    byte_pointer=@midi_buffer[MTrk_start+08]   MTrk_ende=@midi_buffer[file_size-1]   jump=0   muart=uart_nr
+    MTrk_lang=get_32Bit_MIDI_Data(@midi_buffer[MTrk_start+04])       'cwtnl("Tracklänge: ")   prl(MTrk_lang)
+    MTrk_ende=MTrk_start+08+MTrk_lang   'cwtnl("TrackStart: ")   prl(MTrk_start+08)    cwtnl("Trackende: ")   prl(MTrk_ende)
+    jump=0   muart=uart_nr
     if sfactor=0 then  sfactor=1.0 end if                                      ' kein Speedfaktor? dann 1.0
-    clear_midi_counter
     if midi_device=SYNTH then
        uart_nr=MIDI
        all_midi_off(1)
     else
+        beat_off=0xFFFF
         if (sound_init=0) then
            start_MIDI_sound
            sustain_level=0.9
            fmod(5,2,4,5,200,200,0)
            release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))  release=1500
-           tempo=180  inittimer7_for_ADSR
+           tempo=240  inittimer7_for_ADSR
         end if
         if (midi_device=DDS2) then
            start_MIDI_sound
            sustain_level=0.67
-           fmod(6,1,4,5,200,200,200)
+           fmod(4,5,1,1,150,0,0)
            release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))  release=1500
-           tempo=180  inittimer7_for_ADSR
+           tempo=240  inittimer7_for_ADSR
         end if
         clear_midi_volume
+        g_modulator = 0.2   tr_modulator=g_modulator
     end if
-    no_write=0
+    no_write=0       Klang=0
     if modus>7 then  no_write=1  modus=modus-8 end if
-    if modus<6 then  chanel_count=0  end if
-    midi_quadrat=modus
+    if modus<6 then  chanel_count=0 else chanel_count=1 end if
+    midi_quadrat=modus  if modus=6 then  midi_quadrat=0 end if
     all_interrupts_inactiv
-    set_flag=0
-    while (byte_pointer<MTrk_ende)  and (com_zeiger=0)
+    set_flag=0    MIDI_Start=MTrk_start+08   Bufferadr=@midi_buffer[0]   byte_pointer=Bufferadr   MIDI_pointer=0   l=0
+    clear_com0_pointer
+    int2_off   ferror=FAT32_Seek(handle, MIDI_Start)                           ' MIDI Spur-Anfang
+    if ferror<0 then  snl  spr(ferror)  SD_Close_Handle(handle) exit end if
+    ferror=FAT32_Read(handle, Bufferadr, bufferlen)  int2_on                   ' Puffer vorladen
+    if ferror<0 then  snl  spr(ferror)  SD_Close_Handle(handle) exit end if
+    'cwtnl("Start Playing")
+    while ((MIDI_pointer+l)<MTrk_ende)                                         ' Abspielloop
           IWDG_KR=0xAAAA
-          if jump=0 then
-             deltatime=vlq_to_long(byte_pointer)    'swtnl("Delay: ")  prl(deltatime)
+          if jump=0 then                                                       ' keine Wiederholung des letzten MIDIbefehls
+             deltatime=vlq_to_long(byte_pointer)                               ' Notendauer (variable length code)
              vdelay_us((longword(deltatime*midi_tempo/sfactor)))
              byte_pointer=l_resultat
+             
+             k=(byte_pointer-Bufferadr)                                        ' aktuelle Pufferposition hinter dem Noten-Timer
+             if k>hyst then                                                    ' 3/4 Schwelle
+                MIDI_pointer=MIDI_pointer+k                                    '
+                MTrk_lang=file_size -MIDI_pointer -midi_start                  ' Restlaenge
+                ferror=FAT32_Seek(handle, MIDI_pointer +midi_start)            ' Nachladeposition setzen
+                if MTrk_lang >= bufferlen then                                 ' Restlänge länger als Puffer?
+                   ferror=FAT32_Read(handle, Bufferadr, bufferlen)             ' Puffer voll laden
+                else                                                           ' nein
+                    ferror=FAT32_Read(handle, Bufferadr, MTrk_lang)            ' nur den Rest laden
+                end if
+                byte_pointer=Bufferadr
+             end if
+             
+             if mvar then                                                      ' Tastensteuerung
+                select case mvar
+                  case  3   break
+                  case "0"  midi_quadrat=0                    mvar=0           ' linear
+                  case "1"  midi_quadrat=1                    mvar=0           ' quadratisch
+                  case "b"  beat_off=not beat_off             mvar=0           ' Kanal10 on/off
+                            if beat_off=0 then  con("-") else  con("+") end if
+                  case "k"                                    mvar=0
+                            if midi_device=DDS2 then
+                               inc(Klang)  if Klang=4 then  Klang=0 end if
+                               select case Klang
+                                 case 0    fmod(4,5,1,1,150,0,0)
+                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))  release=1500
+                                 case 1    fmod(6,5,3,4,130,100,70)
+                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed))       release=100
+                                 case 2    fmod(5,7,5,1,200,150,00)
+                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*5.0))   release=500
+                                 case 3    call_par[0]=6.0  call_par[1]=5.0  call_par[4]=3.0  call_par[8]=2.0
+                                           fourier
+                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*10.0))  release=1000
+                               end select
+                            end if
+                  case "e"  break                             mvar=0           ' beenden
+                  case "+"  test=g_modulator  test=test*1.15  mvar=0           ' 15% lauter  Volume
+                            if test<1.0 then
+                               g_modulator=test
+                            else
+                                g_modulator=1.0
+                            end if
+                  case "-"  g_modulator=g_modulator*0.87                        mvar=0   ' 15% leiser  Volume
+                  case "u"  if MIDI_offset <  13 then  inc(MIDI_offset) end if  mvar=0   ' Transpose up   1/2 Tone
+                  case "d"  if MIDI_offset > -13 then  dec(MIDI_offset) end if  mvar=0   ' Transpose down 1/2 Tone
+                  case "o"  sfactor=1.0    MIDI_offset=0                        mvar=0   ' Original Geschwindigkeit / Tonhöhe
+                  case "f"  if sfactor<2.0 then  sfactor=sfactor*1.2    end if  mvar=0   ' schneller  20%
+                            tempo=word(sfactor*400000.0/midi_tempo)  InitTimer7_for_ADSR
+                  case "s"  if sfactor>0.5 then  sfactor=sfactor*0.833  end if  mvar=0   ' langsamer  20%
+                            tempo=word(sfactor*400000.0/midi_tempo)  InitTimer7_for_ADSR
+                  case else mvar=0
+                end select
+                com_zeiger=0
+             end if
              midi_byte=byte_pointer^
-             if midi_byte>128 then  last_midi_byte=midi_byte end if
-             if set_flag then  InitTimer7_for_ADSR  set_flag=0 end if
+             if midi_byte>128 then  last_midi_byte=midi_byte end if            ' Abkürzung?
+             if set_flag then  InitTimer7_for_ADSR  set_flag=0 end if          ' Tempo-Änderung empfangen?
           else
               jump=0   
-              byte_pointer=byte_pointer-1
+              byte_pointer=byte_pointer-1                                      ' Wiederholungs-Abkürzung? einen Schritt zurück!
               midi_byte=last_midi_byte
-              'cnl  prl(midi_byte)  con(32)  prl(byte_pointer^)
           end if
-          'swtnl("midi_event: ")  prl(midi_byte)
-         select case (midi_byte and 240)
-           case 0x80 canal= midi_byte and 15
+         select case (midi_byte and 240)                                       ' MIDI Events
+           case 0x80, 0x90, 0xB0                                               ' Note Off, Note_On, Controller
                      for n=1 to 3
                          if midi_device=SYNTH then
                             uart(midi_byte)
@@ -18422,53 +18470,33 @@ dim   midi_buffer                             as  byte[Bufferlen] volatile
                          inc(byte_pointer)
                          midi_byte=byte_pointer^
                      next n
-                     inc(midi_channel_counter[canal])
-           case 0x90 for n=1 to 3  
-                         if midi_device=SYNTH then
-                            uart(midi_byte)
-                         else
-                             process_midi_data
-                         end if
-                         inc(byte_pointer)  
-                         midi_byte=byte_pointer^  
-                     next n
-           case 0xA0 for n=1 to 3
+                     
+           case 0xA0 for n=1 to 3                                              ' Note Aftertouch
                          if midi_device=SYNTH then
                             uart(midi_byte)
                          end if
                          inc(byte_pointer)
                          midi_byte=byte_pointer^
                      next n
-           case 0xB0 for n=1 to 3 
-                         if midi_device=SYNTH then
-                            uart(midi_byte)
-                         else
-                             process_midi_data
-                         end if
-                         inc(byte_pointer)
-                         midi_byte=byte_pointer^
-                     next n
-           case 0xC0 for n=1 to 2
+                     
+           case 0xC0, 0xD0                                                     ' Program Change, Channel Aftertouch
+                     for n=1 to 2
                          if midi_device=SYNTH then
                             uart(midi_byte)
                          end if
                          inc(byte_pointer)
                          midi_byte=byte_pointer^
                      next n
-           case 0xD0 for n=1 to 2
+                     
+           case 0xE0 for n=1 to 3                                              ' Pitch Bend
                          if midi_device=SYNTH then
                             uart(midi_byte)
                          end if
                          inc(byte_pointer)
                          midi_byte=byte_pointer^
                      next n
-           case 0xE0 for n=1 to 3
-                         if midi_device=SYNTH then
-                            uart(midi_byte)
-                         end if
-                         inc(byte_pointer)
-                     next n
-           case 0xF0 if midi_byte=0xFF then
+                     
+           case 0xF0 if midi_byte=0xFF then                                    ' META Events
                         inc(byte_pointer)
                         select case byte_pointer^
                           case 0x00,0x01,0x02,0x03,0x04,0x05,0x06,0x07         ' Text im MIDI-Stream
@@ -18481,67 +18509,65 @@ dim   midi_buffer                             as  byte[Bufferlen] volatile
                                         byte_pointer=byte_pointer +n_bytes     ' Textausgabe überspringen
                                     end if
                                     inc(byte_pointer)
+                                    midi_byte=byte_pointer^
+                                    
                           case 0x2F inc(byte_pointer)                          ' ME2F1  Stopp MIDI-Stimmen
-                                    if byte_pointer^ =0x00 then  
+                                    if byte_pointer^ =0x00 then
                                        if midi_device=SYNTH then
                                           uart(0x2F)
                                        else
                                            stop_all_voices
                                        end if
-                                       exit 
+                                       break
                                     end if
+                                    
                           case 0x51 inc(byte_pointer)                          ' ME51  set Tempo
                                     if byte_pointer^ =0x03 then  inc(byte_pointer) end if
                                     microsec_per_beat=get_24Bit_MIDI_Data(byte_pointer)
                                     'midi_tempo=microsec_per_beat/1000.0/quater_per_min       ' Millisekunden
                                     midi_tempo=microsec_per_beat/quater_per_min               ' Mikrosekunden
                                     if midi_device=DDS2 then
-                                       tempo=word(sfactor*320000.0/midi_tempo)   'InitTimer7_for_ADSR
+                                       tempo=word(sfactor*400000.0/midi_tempo)   'InitTimer7_for_ADSR          '320000.0
                                        set_flag=1
                                     end if
                                     byte_pointer=l_resultat
-                           'case 0x21 inc(byte_pointer)                                         ' MIDI-Port ??
-'                                'swtnl("ME21")
-'                                    if device=Synth then
-'                                       uart(0x21)
-'                                       if byte_pointer^ =0x01 then
-'                                          uart(byte_pointer^)
-'                                          inc(byte_pointer)
-'                                          uart(byte_pointer^)
-'                                          inc(byte_pointer)
-'                                       end if
-'                                    else
-'                                        byte_pointer=byte_pointer+2
-'                                    end if
-'                           case 0x54 inc(byte_pointer)                                         ' SMPTE Offset
-'                                'swtnl("ME54")
-'                                if byte_pointer^ =0x05 then  byte_pointer=byte_pointer +6 end if
-'                           case 0x58 inc(byte_pointer)
-'                                'swtnl("ME58")
-'                                if byte_pointer^ =0x04 then  byte_pointer=byte_pointer +5 end if
-'                           case 0x59 inc(byte_pointer)
-'                                'swtnl("ME59")
-'                                if byte_pointer^ =0x02 then  byte_pointer=byte_pointer +3 end if
-'                           case 0x7F inc(byte_pointer)
-'                                'swtnl("ME7F")
-'                                 n_bytes=byte_pointer^    byte_pointer=byte_pointer +n_bytes +1
+                                    midi_byte=byte_pointer^
+                                    
                            case else
-                                inc(byte_pointer)                              ' META ?
-                                n_bytes=byte_pointer^    byte_pointer=byte_pointer +n_bytes +1
+                                uart(byte_pointer^)                            ' META ?
+                                inc(byte_pointer)
+                                n_bytes=byte_pointer^
+                                if MIDI_device=synth then
+                                   for n=1 to n_bytes
+                                       inc(byte_pointer)
+                                       uart(byte_pointer^)
+                                   next n
+                                   inc(byte_pointer)
+                                else
+                                    byte_pointer=byte_pointer +n_bytes +1
+                                end if
+                                midi_byte=byte_pointer^
                           end select
                      end if
            case else
-                jump=1
+                jump=1                                                         ' Wiederholungsabkürzung erkannt
          end select
+         l=(byte_pointer-Bufferadr)                                            ' Puffer-Position nach Abspielen der Note
     wend
+    int2_off   ferror=FAT32_Close(handle)   int2_on                            ' Datei schliessen
+    int2_off   ferror=FAT32_GetError        int2_on
+    if ferror<0 then  snl  spr(ferror) end if                                  ' Fehler?
+    if (ferror=0) and (mvar=0) then
+       delay500   delay500   delay500                                          ' Zeit für Ausklang
+    end if
     if midi_device=SYNTH then
-       all_midi_off(0)
+       all_midi_off(0)                                                         ' Sende MIDI Ausklang Signal
     else
-        stop_all_voices
+        stop_all_voices                                                        ' Alle DDS-Stimmen stoppen
     end if
     uart_nr=muart
     all_on_interrupts_again
-    clear_com0_pointer
+    clear_konsole_buffer
 end sub
 #endif
 
@@ -18557,10 +18583,11 @@ dim   message, W1, W2            as byte  volatile
        if int_marker then  exit end if
        mwresultat=w_resultat   w_resultat=0
        n=position(2, 44,0)     speed_factor=0
-       if n then  anzahlparas=get_parameters(n) else  clear_paras end if
+       clear_paras
+       if n then  anzahlparas=get_parameters(n) end if
        if (para[0]<0) or (para[0]>6) then  p13 exit end if                     ' Modus  lin./lin.=0,  quad./quad.=1,  exp./exp.=2,  quad./lin=3,  exp./lin=4,  exp./quad.=5
        if (para[1]<0) or (para[1]>2) then  p13 exit end if                     ' Device 0/1=DDS  2=Synthi
-       if (Par[2]>0.24) and (par[2]<20.1) then  speed_factor=par[2] end if
+       if (par[2]>0.24) and (par[2]<20.1) then  speed_factor=par[2] end if
        if para[3] then  para[0]=para[0]+8 end if                               ' Modus um 8 erhöhen, schaltet no_write ein
        midi_device=para[1]
        if play_midi(SD_Open_File_for_read_write(2, MIDI_Mode, Read_Mode), para[0], speed_factor)<0 then  p19 exit end if
@@ -18665,37 +18692,31 @@ dim svar2 as byte volatile
     select case midi_byte_nbr
          case 2
               if midi_key_flag<3 then
-                 if svar2=0 then                                               ' 3-Byte Note Off
+                 if (svar2=0) or (midi_key_flag=2) then                        ' 3-Byte Note Off
+                    if beat_off then if MIDI_kanal=9 then  midi_byte_nbr=0  midi_key_flag=0  midi_kanal=0 exit end if end if
                     if chanel_count then
-                       if midi_channel_nbr[midi_kanal] < voicemax then
-                          voice_out(midi_channel_nbr[midi_kanal])
-                       end if
+                       voice_out(midi_kanal)
                     else
                         stop_note(midi_note)
                     end if
                  else                                                          ' Note on
                      select case  midi_quadrat
                        case 0     velos = float(svar2)/127.0 * channel_volume[midi_kanal] * channel_expr[midi_kanal]
-                       case 1,3,6 velos =(float(svar2 * svar2) / 16130.0) * channel_volume[midi_kanal] * channel_expr[midi_kanal]
-                       case 2,4,5 velos = midi_vol_factor[svar2] * channel_volume[midi_kanal] * channel_expr[midi_kanal]
+                       case 1     velos =(float(svar2 * svar2) / 16130.0) * channel_volume[midi_kanal] * channel_expr[midi_kanal]
                      end select
                      if chanel_count then
-                        if midi_channel_nbr[midi_kanal] < voicemax then
-                           midi_modulator[midi_channel_nbr[midi_kanal]]=velos
-                           play_voice(midi_note, midi_channel_nbr[midi_kanal], 600000)
-                        end if
+                        midi_modulator[midi_kanal]=velos
+                        play_voice(midi_note, midi_kanal, 600000)
                      else
                          midi_channel_nbr[midi_kanal]=play_note(midi_note, 600000, velos)
                      end if
                  end if
               else
                   select case   midi_quadrat
-                    case 0,3,4  if midi_key_flag=4 then  channel_volume[midi_kanal]=float(svar2)/127.0 end if
+                    case 0      if midi_key_flag=4 then  channel_volume[midi_kanal]=float(svar2)/127.0 end if
                                 if midi_key_flag=5 then  channel_expr[midi_kanal]=float(svar2)/127.0   end if
-                    case 1,5,6  if midi_key_flag=4 then  channel_volume[midi_kanal]=float(svar2*svar2)/16130.0 end if
+                    case 1      if midi_key_flag=4 then  channel_volume[midi_kanal]=float(svar2*svar2)/16130.0 end if
                                 if midi_key_flag=5 then  channel_expr[midi_kanal]=float(svar2*svar2)/16130.0   end if
-                    case 2      if midi_key_flag=4 then  channel_volume[midi_kanal]=midi_vol_factor[svar2] end if
-                                if midi_key_flag=5 then  channel_expr[midi_kanal]=midi_vol_factor[svar2]   end if
                   end select
               end if
               midi_byte_nbr=0   midi_key_flag=0   midi_kanal=0
@@ -18704,10 +18725,9 @@ dim svar2 as byte volatile
                  midi_note = svar2
                  if midi_key_flag=2 then
                     midi_byte_nbr=0                                            ' 2-Byte Note off
+                    if beat_off then if MIDI_kanal=9 then exit end if end if
                     if chanel_count then
-                       if midi_channel_nbr[midi_kanal] < voicemax then
-                          voice_out(midi_channel_nbr[midi_kanal])
-                       end if
+                       voice_out(midi_kanal)
                     else
                         stop_note(midi_note)
                     end if
@@ -18723,12 +18743,11 @@ dim svar2 as byte volatile
               if (svar2>127) and (svar2<192) then                              ' Statusbyte? Key_ON  Key_OFF  / Controller Change
                  midi_byte_nbr=1
                  midi_kanal = (svar2 and 15)
-                 inc(midi_channel_counter[midi_kanal])
                  if svar2<176 then                                             ' Note On / Off
-                    if svar2>143 then
-                       midi_key_flag=1
+                    if svar2>143 then                                          ' 0x90...
+                       midi_key_flag=1                                         ' Note On
                     else
-                        midi_key_flag=2
+                        midi_key_flag=2                                        ' Note off
                     end if
                  else                                                          ' Controller Change
                       midi_key_flag=3
@@ -18747,40 +18766,32 @@ dim dummy as word volatile
     dummy=fmod(4,7,1,1,120.0,0,0)
 end sub
 
-sub procedure clear_midi_counter
-dim n as word volatile
-
-for n=0 to 15   midi_channel_counter[n]=0   next n
-end sub
-
-sub procedure start_MIDI(dim chanel as word)
-dim n, key_flag, kanal, voicenr as word volatile
+sub procedure start_MIDI(dim modus as word)                                    ' MIDI-Receive on
+dim voicenr  as word volatile
 
      if sound_init=0 then
         start_MIDI_sound
      end if
      Init_ser2_ivt(31250,8,0,1)
-     clear_midi_counter
-     chanel_count=0
-     if chanel then
-        for n=0 to voicemax
-            if para[n]=0 then  key_flag=n  break end if
-        next n
-        if key_flag=0 then  para[voicemax]=0  key_flag=voicemax end if
-        for n=0 to key_flag-1   dec(para[n])   next n
-        kanal=0
-        for n=0 to 15   if para[kanal]=n then  midi_channel_nbr[n]=kanal  inc(kanal) else  midi_channel_nbr[n]=9 end if    next n
-        chanel_count=key_flag
+     chanel_count=0   midi_quadrat=0   beat_off=0
+     if modus then
+        chanel_count=testbit(para[0], 0)  
+        MIDI_quadrat=testbit(para[1], 0)  
+        beat_off    =testbit(para[2], 0)
      end if
-     midi_key_flag=0  midi_byte_nbr=0  midi_note=0  midi_kanal=0  midi_quadrat=1
+     midi_key_flag=0   midi_byte_nbr=0   midi_note=0   midi_kanal=0
      clear_buffer2
      stop_all_voices
      midi_on=1
      if adsr_on then
         do
-          voicenr=midi_channel_nbr[midi_kanal]
+          if chanel_count then
+             voicenr=midi_kanal
+          else
+              voicenr=midi_channel_nbr[midi_kanal]
+          end if
           if phase[voicenr]=0 then
-             while phase[voicenr]<2      '(note_counter[voicenr]<notetm)
+             while phase[voicenr]<2
                    fmod(fm_count, fm_factor1, fm_factor2, fm_factor3, s_modulator[voicenr] * fm_phaseshift1, fm_phaseshift2, fm_phaseshift3)
              wend
           end if
@@ -19046,10 +19057,10 @@ dim   play_buffer                                          as byte[buffer_size] 
                            case "q"  quad=1  mvar=0                                                ' Velocity quadratisch
                            case "l"  quad=0  mvar=0                                                ' Velocity linear
                            case "c"  quad=2  mvar=0                                                ' Velocity konstant
-                           case "f"  env2=env2*0.9  env=env2  mvar=0                                       ' faster 1%  Ausklang aktivieren ('Hüllkurve')
-                           case "g"  env2=env2*0.8  env=env2  mvar=0                                       ' faster 10%     ""
-                           case "s"  env2=env2*1.1  if env2>=1.0 then  env2=1.0 end if  env=env2   mvar=0  ' slower 1%      ""
-                           case "t"  env2=env2*1.2  if env2>=1.0 then  env2=1.0 end if  env=env2   mvar=0  ' slower 10%     ""
+                           case "f"  env2=env2*0.91  env=env2  mvar=0                                      ' faster 10%  Ausklang aktivieren ('Hüllkurve')
+                           case "g"  env2=env2*0.83  env=env2  mvar=0                                      ' faster 20%     ""
+                           case "s"  env2=env2*1.1  if env2>=1.0 then  env2=1.0 end if  env=env2   mvar=0  ' slower 10%      ""
+                           case "t"  env2=env2*1.2  if env2>=1.0 then  env2=1.0 end if  env=env2   mvar=0  ' slower 20%     ""
                            case "r"  stimmung=1.0   quad=2  env2=1.0   env=env2                            ' reset Werte
                                      set_timerx_speed(12,longword(note_factor[note-midi_start_note]*stimmung))
                                      mvar=0
@@ -19067,7 +19078,7 @@ dim   play_buffer                                          as byte[buffer_size] 
     else
            swtnl("+/- set volume, 'h' pauses and 'p' plays file again, 'f' jumps forward, 'b' jumps backward and '<' jumps to the start")
            filepos=0   data20=filen /8   T_CS=1
-           spi2_speed(4)                                                       ' max. SPI-Speed
+           spi2_speed(_SPI_FPCLK_DIV4)                                         ' max. SPI-Speed
            while filepos<filen-4
                  IWDG_KR=0xAAAA
                  while  wave_counter>first_half  wend                          ' Abspielen 2.Pufferhälfte (warten bis fertig)
@@ -19096,7 +19107,7 @@ dim   play_buffer                                          as byte[buffer_size] 
                                     g_modulator=1.0
                                 end if
                                 mvar=0
-                      case "-"  g_modulator=g_modulator*0.85  mvar=0           ' leiser  Volume
+                      case "-"  g_modulator=g_modulator*0.87  mvar=0           ' leiser  Volume
                       case "h"  memset(@play_buffer,0,buffer_size)  mvar=0
                                 while (mvar<>"p") and (mvar<>"h") wend
                                 mvar=0
@@ -19136,7 +19147,7 @@ dim   play_buffer                                          as byte[buffer_size] 
     reset_dacs
     spi2_speed(TFT_SPI_Speed)
     int2_off   ferror=FAT32_Close(handle)   int2_on
-    int2_off   ferror=FAT32_GetError        int2_on
+    int2_off   ferror=FAT32_GetError        int2_on                            ' evtl. FAT32-Fehler löschen
     all_on_interrupts_again
     NVIC_SetIntPriority(IVT_INT_TIM3,36)                                       ' SystemTimer normale Priority
     #ifdef 407ZG then
@@ -19264,12 +19275,8 @@ dim n, anzahlparas, voicenr, mwresultat as word     volatile
     anzahlparas = get_parameters(2)
     if (anzahlparas>12) or (anzahlparas=0) or (anzahlparas mod 2) then  p21  exit end if
     if audio_on then  NVIC_IntDisable(IVT_INT_TIM8_UP_TIM13)  CEN_TIM13_CR1_bit=0 end if  ' dds off
-    select case anzahlparas
-      case 2,4  calcf=1.0
-      case 6,8  calcf=0.5
-      case else calcf=0.333
-    end select
-    if g_modulator > calcf then g_modulator = calcf  end if                    ' LautstärkeKorrektur
+    calcf=2.0/float(anzahlparas)
+    if g_modulator > calcf then  g_modulator = calcf  end if                   ' LautstärkeKorrektur
     for n=0 to anzahlparas -1  step 2
         if (para[n]<12) or (para[n]>107) then  p21  swtnl("Note Number???: ")  spr(para[n]) exit end if
         if para[n +1]=0  then
@@ -19349,7 +19356,7 @@ const off_token=120
        s_modulator[para[0]]=1.0   midi_modulator[para[0]]=1.0
        sound_offset[para[0]]=longword(par[1]*two32/32768.0)                    ' DDS-Phasen-Akku-Offset
     else
-        p13  swtnl("max. 6 Voices: voice 0...5")
+        p13  swtnl("max. 16 Voices: voice 0...15")
     end if
 end sub
 
@@ -19856,22 +19863,6 @@ dim nstrg            as string[96] volatile
     progname=nstrg
 end sub
 
-sub procedure get_midi_data
-const array_adr=500*8
-dim   n as word volatile
-
-    if pmode=0 then
-       swtnl("Channel    Counter")
-       for n=0 to 15
-           cnl  print_format(n+1,3)  print_spaces(9)  prl(midi_channel_counter[n])
-       next n
-    else
-        for n=0 to 15
-            array_ram_write_float(extended(midi_channel_counter[n]), longword(n + array_adr))
-        next n
-    end if
-end sub
-
 sub procedure get_midi_end
     midi_on=0
 end sub
@@ -19930,7 +19921,7 @@ sub procedure instr_get
       case 102  instr_get_dir
       case 128  if progline[2] = 8 then                                        ' get MIDI
                    select case progline[3]
-                     case 154  get_midi_data
+                     'case 154  get_midi_data
                      case 169  get_midi_end
                      #ifndef 411 then
                      case else if get_parameters(3) then
@@ -22474,7 +22465,7 @@ dim teststr         as string[8] volatile
     wend
     teststr[m]=0
     if m<3 then  exit end if
-    for m=0 to 13
+    for m=0 to 15
         if strcmp(teststr, file_ext[m]) =0 then  result=m+1 exit end if
     next m
 end sub
@@ -22889,26 +22880,26 @@ dim numtxt                                  as string[5] volatile
            pstr = "temp_prog.pbas"
        end if
        int2_off  error = FAT32_Rename(@progname, @pstr)  int2_on
-       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
+       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
        test2=1
     end if
     int2_off  error = FAT32_GetFreeSpace(@freeClusts, @bytesPerCluster)  int2_on
-    if error<0       then  p19  swtnl(sd_read_err)  spr(FAT32_GetError)   exit end if
-    if freeClusts<17 then  p19  swtnl("file does'nt fit on disk")         exit end if  ' keine 64K Platz!
+    if error<0       then  p19  swtnl(sd_read_err)  spr(FAT32_GetError)  exit end if
+    if freeClusts<17 then  p19  swtnl("file does'nt fit on disk")        exit end if  ' keine 64K Platz!
     SD_Card_Set_Time
     int2_off  fhandler = FAT32_Open(@progname, 2)  int2_on
-    if fhandler<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
+    if fhandler<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
     if wmodus=12 then
        int2_off  error = FAT32_Write(fhandler, startadr, byte_count)  int2_on
-       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
+       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
        int2_off  error = FAT32_Close(fhandler)  int2_on
-       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
+       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
     end if
     if wmodus=1 then
        int2_off  error = FAT32_Write(fhandler, @progstr, word(programming_end))  int2_on
-       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
+       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
        int2_off  error = FAT32_Close(fhandler)  int2_on
-       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
+       if error<0    then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
     end if
     if (wmodus=2) or (wmodus=3) then
        k=0
@@ -22944,7 +22935,7 @@ dim numtxt                                  as string[5] volatile
              end if
        wend
        int2_off  error = FAT32_Close(fhandler)  int2_on
-       if error<0 then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
+       if error<0 then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
        hiliting=mliting
     end if
     if test2=1 then
@@ -22954,12 +22945,12 @@ dim numtxt                                  as string[5] volatile
            pstr = "temp_prog.pbas"
        end if
        int2_off  error = FAT32_Exists(@pstr)  int2_on
-       if error<0 then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
-       if error=0 then  p19  swtnl("unknown SD-Card-Error")            exit end if
+       if error<0 then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
+       if error=0 then  p19  swtnl("unknown SD-Card-Error")           exit end if
        int2_off  error = FAT32_Delete(@pstr)
                  error = FAT32_Exists(@pstr)  int2_on
        if error=0 then  exit end if
-       if error<0 then  p19  swtnl(sd_write_err)  spr(FAT32_GetError)  exit end if
+       if error<0 then  p19  swtnl(sd_write_err)  spr(FAT32_GetError) exit end if
     end if
 end sub
 
@@ -22967,8 +22958,8 @@ sub procedure instr_bload
 dim test1, pos1, anz, bytes as word        volatile
 dim prgname                 as string[96]  volatile
 
-    pos1 = select_str(2,3)    if perror then   exit end if
-    if pstr0=0 then  p02      swtnl("Name??")  exit end if
+    pos1 = select_str(2,3)    if perror then  exit end if
+    if pstr0=0 then  p02      swtnl("Name??") exit end if
     uppercase  prgname=progname  progname=pstr  anz=0
     if progline[pos1] = "," then  anz=get_parameters(pos1+1)      end if
     if anz=0                then  p02                        exit end if
@@ -22991,7 +22982,7 @@ dim prgname           as string[96]  volatile
     if anz<2 then  p02 exit end if
     if (para[1] > 65535) or (para[1] < 1) then  p13 exit end if
     test1 = file_ext_test
-    if test1<12 then  p13  swtnl("only '.BIN' is supported")  exit end if
+    if test1<12 then  p13  swtnl("only '.BIN' is supported") exit end if
     sd_save_prg(12,0,longword(par[0]),word(para[1]))
     prgname=progname
 end sub
@@ -23003,16 +22994,16 @@ dim test, pos, pos1, pauto as byte volatile
     if int_marker then  exit end if
     #ifndef 401 then
     if progline[2] = "!" then
-       flash_save_prg(199)  contflag=0  exit
+       flash_save_prg(199)  contflag=0 exit
     end if
     #endif
-    if programming_end<7  then  perror=16   exit  end if                       ' kein Programm im RAM
+    if programming_end<8 then  perror=16 exit end if                           ' kein Programm im RAM
     pauto=0
     select case progline[2]
       case 0
            select case prgnr
              case 0, 193
-                       if prgnr=193 then  pauto=1  end if
+                       if prgnr=193 then  pauto=1 end if
                        swtnl("  saving Program No. 0")  cnl
                        sf_save_prg(0, pauto)
                        contflag=0
@@ -23020,7 +23011,7 @@ dim test, pos, pos1, pauto as byte volatile
                        p02  swtnl("file received, needs a name") exit
              case 196, 197, 198                                                ' .INC, .PBAS, .PRG
                        sd_save_prg(199 - prgnr, 2,0,0)
-                       if perror then  exit end if
+                       if perror then exit end if
              case 200, 201                                                     ' ROM, ROM mit Autostart
                        #ifndef 401 then
                        if prgnr=201 then  pauto=1 end if
@@ -23031,7 +23022,7 @@ dim test, pos, pos1, pauto as byte volatile
              'case 202  exit                                                    ' im ROM (rload)
              case else                                                         ' 1....127
                        swtnl("  Program No. ")  spr(prgnr)  swt(" Already Exists")
-                       if over_write_quest(0)=0 then  exit end if
+                       if over_write_quest(0)=0 then exit end if
                        swt(" OK")  cnl
                        sf_save_prg(prgnr, pauto)
                        contflag=0
@@ -23040,20 +23031,20 @@ dim test, pos, pos1, pauto as byte volatile
            pos1 = select_str(2,3)    if perror then  exit end if
            if pstr0=0 then  p02      swtnl("Name??") exit end if
            uppercase  progname=pstr  test1=1
-           if progline[pos1] = "," then  test1 = word(calculate_exp(pos1 +1))  end if
+           if progline[pos1] = "," then  test1 = word(calculate_exp(pos1 +1)) end if
            pstr = progname
            if test1=1 then                                                     ' Flash-Chip  .PRG / Speicherabbild
               test = sf_search(1)
               if test=0 then
                  pos = sf_test(0)
-                 if pos=0 then  p14  swtnl("Serial Flash is Full")  exit end if
+                 if pos=0 then  p14  swtnl("Serial Flash is Full") exit end if
                  prgnr = pos
                  sf_save_prg(prgnr, pauto)
                  contflag=0
                  swtnl("OK") print_num(test)
               else
                   swtnl("  Program No. ")  spr(test)  swt(" Already Exists")
-                  if over_write_quest(0)=0 then  exit end if
+                  if over_write_quest(0)=0 then exit end if
                   prgnr = test
                   sf_save_prg(prgnr, pauto)
                   contflag=0
@@ -23065,7 +23056,7 @@ dim test, pos, pos1, pauto as byte volatile
               test2 = file_ext_test                                            ' prüft FileName Extension .PRG .PBAS .INC
               if test2=0 then  p13  swtnl("only '.PBAS' or '.PRG' is supported") exit end if
               sd_save_prg(test2, test1,0,0)
-              if perror then  exit end if
+              if perror then exit end if
            end if
       case 48,49                                                               ' save0, save1
            pauto = progline[2] -48
@@ -23099,7 +23090,7 @@ dim test, pos, pos1, pauto as byte volatile
            flash_save_prg(pauto)
       #endif
       case else
-           p02
+           p02                                                                 ' Syntax
     end select
 end sub
 
@@ -23143,7 +23134,7 @@ dim wert4               as longword volatile
                p13  swtnl("Wrong Input Number") exit
            end if
       case 165                                                                 ' touch
-           if TFT_started=0 then  p19 exit end if
+           if TFT_started=0 then  p19  swtnl(tft_not_ready) exit end if
            #ifdef 407ZG then
            if osk_started then
               wait_osk_invisible
@@ -23185,9 +23176,9 @@ sub procedure set_sound                                                        '
 dim n as word volatile
 
     init_sound
-    fill_soundbuffer_w_sinus
+    fill_soundbuffer_w_sinus  beat_off=0
     for n=0 to voicemax_min1  note_time[n] = word(note_speed)   next n
-    tempo=60   attack=10    decay=90    release=100   sustain_level=0.1   'hyst_level=sustain_level + 0.001
+    tempo=60   attack=10    decay=90    release=100   sustain_level=0.1
     attack_factor = pow(1000.0, 1.0/(note_speed*float(attack)/100.0))
     decay_factor = 1.0/pow(1000.0, 1.0/(note_speed*float(decay)/100.0))
     release_factor = 1.0/pow(1000.0, 1.0/(note_speed*float(release)/100.0))
@@ -23200,7 +23191,14 @@ sub procedure set_uart_konsole
     uart_nr=konsole_uart
 end sub
 
-sub procedure palette_on
+sub procedure palette_on                                                       ' schaltet die Farbpalette ein
+    #ifndef 407mini then
+      #ifndef WeAct then
+        #ifndef PyBoard then
+    if osk_started then exit end if
+        #endif
+      #endif
+    #endif
     use_palette=1    set_basic_colors
     #ifdef 407mini then
     if (TFT_type=1) or (TFT_type=6) then
@@ -23283,7 +23281,7 @@ const on_token=168
       set_mode=1
 dim   n, m, output, paras as word volatile
 #ifdef 407mini then
-dim   gpo as word volatile
+dim   gpo as word volatile                                                     ' Hilfsvariable für Port F&G vorhanden
 #endif
 
     if isvar(2) or isnum(2) then                                               ' Variable/Adresse
@@ -23295,7 +23293,7 @@ dim   gpo as word volatile
       case 129                                                                 ' Instruction Extender
            select case progline[3]
              case 16                                                           ' GPS
-                  if progline[4]<>182 then  p03 exit end if
+                  if progline[4]<>182 then  p03 exit end if                    ' Gleichheitszeichen fehlt
                   if progline[5]= 168 then                                     '     =on
                      if gps_on=1 then  exit end if                             ' GPS läuft bereits
                      #ifndef 411 then
@@ -23309,7 +23307,7 @@ dim   gpo as word volatile
                      NVIC_IntEnable(IVT_INT_USART2)
                      #endif
                   end if
-                  if progline[5]=120 then                                      '     =off
+                  if progline[5]=off_token then                                '     =off
                      if gps_on=0 then  exit end if                             ' GPS ist gar nicht an
                      #ifndef 411 then
                      gps_on=0   com3_zeiger=0   gps_new=0
@@ -23323,7 +23321,7 @@ dim   gpo as word volatile
                   end if
            end select
       case 136                                                                 ' input (Konsolenanschluss)
-           if progline[3]<>182      then  p03 exit end if
+           if progline[3]<>182      then  p03 exit end if                      ' Gleichheitszeichen fehlt
            m = konsole_uart
            n = word(calculate_exp(4))
            if interface_error(n)=19 then  p19 exit end if
@@ -23335,31 +23333,70 @@ dim   gpo as word volatile
            #endif
       case 137                                                                 ' lcd
            if progline[3]=201 then                                             ' color
-              if progline[4]<>182 then  p03  exit end if
+              if progline[4]<>182 then  p03  exit end if                       ' Gleichheitszeichen fehlt
               if progline[5] =120 then                                         ' Palette aus
-                 if TFT_Bits=24   then  p19  swtnl("ILI9488 needs Color Palette") exit end if
+                 if TFT_Bits =24  then  p19  swtnl("ILI9488 needs Color Palette") exit end if
                  palette_off
                  exit
               end if
               if progline[5] =168 then                                         ' Palette ein
-                 if TFT_Bits=24 then exit end if
+                 if TFT_Bits=24   then exit end if                             ' Palette ist schon on
+                 #ifdef 407ZG then
+                 if osk_started   then swtnl("OSK is active") exit end if      ' OSK funktioniert nicht mit Palette (es werden Farbverläufe verwendet)
+                 #endif
+                 #ifdef VG then
+                 if osk_started   then swtnl("OSK is active") exit end if      ' OSK funktioniert nicht mit Palette (es werden Farbverläufe verwendet)
+                 #endif
                  palette_on
               end if
            else
                p02  swtnl("color??") exit
            end if
       case 143                                                                 ' print
-           if progline[4]<>182 then  p03 exit end if
+           if progline[4]<>182 then  p03 exit end if                           ' Gleichheitszeichen fehlt
            select case progline[3]
              case 201                                                          ' color
                   n = word(calculate_exp(5))
                   if n<17 then  print_color = n  else  p13 end if              ' print_color=0...15, 16=keine Farbinfo drucken
              case 212                                                          ' font
-                  if progline[5] = 120 then  small_font=0 end if               ' Courier New 8x16
-                  if progline[5] = 168 then  small_font=1 end if               ' Lucida Console 7x11
-                  TFT_CLS(0)
-                  TFT_set_LCD_Dimensions(TFT_Type)
-                  TFT_set_print_mode
+                  if progline[5] = off_token then  small_font=0 end if         ' Courier New 8x16
+                  if progline[5] = on_token  then  small_font=1 end if         ' Lucida Console 7x11
+                  #ifdef 407ZG then
+                  n=osk_started                                                ' 1 oder 2 ?
+                  if osk_started then
+                     start_osk
+                     osk_started=n
+                  else
+                      init_all_TFT(1)
+                      TFT_Cls9
+                  end if
+                  #endif
+                  #ifdef VG then
+                  n=osk_started                                                ' 1 oder 2 ?
+                  if osk_started then
+                     start_osk
+                     osk_started=n
+                  else
+                      init_all_TFT(1)
+                      TFT_Cls9
+                  end if
+                  #endif
+                  #ifdef 407mini then
+                  init_all_TFT(1)
+                  TFT_Cls9
+                  #endif
+                  #ifdef WeAct then
+                  init_all_TFT(1)
+                  TFT_Cls9
+                  #endif
+                  #ifdef PyBoard then
+                  init_all_TFT(1)
+                  TFT_Cls9
+                  #endif
+                  #ifdef 411 then
+                  init_all_TFT(1)
+                  TFT_Cls9
+                  #endif
              case else  p02
            end select
       #ifndef 411 then
@@ -23497,9 +23534,9 @@ dim   gpo as word volatile
               end if
            end if
       case 234                                                                 ' intrpt
-           if progline[3]=off_token then  all_interrupts_inactiv  end if
-           if progline[3]=on_token  then  all_on_interrupts_again end if
-      case else p13  swtnl(uparam)  spr(progline[2])
+           if progline[3]=off_token then  all_interrupts_inactiv  end if       ' Interrupts aus
+           if progline[3]=on_token  then  all_on_interrupts_again end if       ' Interrupts ein
+      case else p13  swtnl(uparam)  spr(progline[2])                           ' Fehler: Parameter
     end select
 end sub
 
@@ -24533,7 +24570,7 @@ end sub
 sub procedure instr_lcd                                                        ' Anweisung lcd
 dim lcd_par as word volatile
 
-    if TFT_started=0 then  p19 exit end if
+    if TFT_started=0 then  swtnl(tft_not_ready)  p19 exit end if
     lcd_par =  word(calculate_exp(1))
     if perror then  exit end if
     select case lcd_par
@@ -24680,7 +24717,7 @@ sub procedure instr_text                                                       '
 const string_mode=0
 dim   m, x, y, Tmodus, sw, pos as word volatile
 
-    if TFT_started=0 then  p19 exit end if
+    if TFT_started=0 then  p19  swtnl(tft_not_ready) exit end if
     x=1  y=1  pos=1   sw=0
     set_font
     Tmodus=0
@@ -25446,7 +25483,11 @@ sub procedure start_osk
     use_palette=0
     init_all_TFT(1)
     TFT_scroll_mode=0
-    TFT_max_z=14
+    if small_font then
+       TFT_max_z=19
+    else
+        TFT_max_z=14
+    end if
     set_pull_up_down(Port_D,15,1,0)                                            ' Port D, Pin 15, Pullup
     setbit(EXTI_IMR,15)  setbit(EXTI_FTSR,15)  setbit(EXTI_RTSR,15)
     NVIC_IntEnable(IVT_INT_EXTI15_10)
@@ -25474,7 +25515,7 @@ sub procedure stop_osk
 end sub
 
 sub procedure instr_osk                                                        ' Anweisung On Screen Keyboard
-    if TFT_started=0         then  p19 exit end if                             ' kein TFT -> fertig
+    if TFT_started=0         then  p19  swtnl(tft_not_ready) exit end if       ' kein TFT -> fertig
     if TFT_Type<=TFT_SPI_MAX then  p19 exit end if                             ' nur auf 5" und 7" TFTs
     if progline[2]=120 then                                                    ' off
        if osk_started=1 then                                                   ' nicht wenn OSK-Konsole !
@@ -25816,15 +25857,26 @@ sub procedure l_word(dim buf_pointer as ^byte, dim value as word)              '
     buf_pointer^ = (value >> 08) and 255
 end sub
 
-sub function SD_Close_Handle(dim handle as short) as short
-    int2_off  result=FAT32_Close(handle)  int2_on
+sub function SD_Close_Handle(dim handle as short) as short                     ' Datei auf SD-Card schliessen
+dim mname as string[128] volatile                                              ' Zwischenspeicher
+
+    int2_off  result=FAT32_Close(handle)  int2_on                              ' Datei schliessen
     if result<0 then  p19  swtnl(sd_read_err)  spr(FAT32_GetError) exit end if
+    if qstr[0]>0 then                                                          ' Dateiname der '.OLD' Datei in qstr (Ergebnis-String)
+       mname=progname  progname=qstr                                           ' zwischenspeichern (file_ext_test arbeitet nur mit progname)
+       if file_ext_test=16 then                                                ' ".OLD" ?
+          if FAT32_Exists(@qstr) then  result=FAT32_Delete(@qstr) end if       ' wenn vorhanden, löschen
+       end if
+       progname=mname                                                          ' Programmname wieder herstellen
+    end if
 end sub
 
 sub procedure SD_Card_read_error(dim handle as short)
     SD_Close_Handle(handle)   cl_palette[0] =0
     p19  swtnl(sd_read_err)  spr(FAT32_GetError)
 end sub
+
+
 
 sub function draw_image(dim handle as short,dim X_offset as word,dim Y_offset as word, dim transparency as longword) as short
 dim x, y, file_length, offset, compr, draw_h, draw_w, read_w, filler, x_shift, y_shift as longword  volatile
@@ -25839,7 +25891,6 @@ dim image_buffer                                                as byte[4096] vo
     i_with=dword(@image_buffer+18)      i_hight=dword(@image_buffer+22)
     i_with=abs(i_with)                  i_hight=abs(i_hight)
     if (i_with < 1) or (i_hight < 1) or (offset < 54) then  p19  SD_Card_read_error(handle) exit end if
-    'prn(file_length)   prn(offset)   prn(i_with)   prn(i_hight)   prn(color_bits)
     if (image_buffer[0] <> 66) or (image_buffer[1] <> 77) then  swtnl("no Bitmap")  SD_Card_read_error(handle) exit end if
     compr=dword(@image_buffer+30)       color_bits=wword(@image_buffer+28)
     if compr then  swtnl("Data Compression is not supported")  SD_Card_read_error(handle) exit end if
@@ -25957,7 +26008,7 @@ dim image_buffer                                                as byte[4096] vo
                    #ifdef VG then
                    Parallel_Set_Address_SSD1963(X_offset, y + Y_offset,X_offset+TFT_With,Y_offset+TFT_Hight)
                    #endif
-                   if transparency=true then                        ' Austauschfarbe ist nicht definiert
+                   if transparency=true then                                   ' Austauschfarbe ist nicht definiert
                      for x=0 to draw_w                                         ' 16Bit Farb-Daten
                          color_word = word(byte(image_buffer[x*colorbytes] >>3)) + word(byte(image_buffer[x*colorbytes+1] >>2)<<5) + word(byte(image_buffer[x*colorbytes+2] >>3)<<11)
                          #ifdef 407mini then
@@ -25987,7 +26038,7 @@ dim image_buffer                                                as byte[4096] vo
                          end if
                          #endif
                      next x
-                  else                                              ' Austauschfarbe ist definiert
+                  else                                                         ' Austauschfarbe ist definiert
                       for x=0 to draw_w                                        ' 16Bit Farb-Daten
                           color_word = word(byte(image_buffer[x*colorbytes] >>3)) + word(byte(image_buffer[x*colorbytes+1] >>2)<<5) + word(byte(image_buffer[x*colorbytes+2] >>3)<<11)
                           #ifdef 407mini then
@@ -26103,6 +26154,127 @@ dim image_buffer                                                as byte[4096] vo
     end if
 end sub
 
+sub function xload(dim handle as short,dim modus as word,dim filetype as longword) as short   ' läd Textdateien ins Textarray
+const printsize=512
+const textfile=4
+const TARfile=15
+dim   n            as  longword         volatile
+dim   file_size    as  longword         volatile
+dim   text_buffer  as  byte[printsize]  volatile
+
+       if perror then exit end if   
+       if filetype=TARfile then  modus=1 end if
+       if filesize<textmax then  file_size=filesize else  file_size=textmax end if
+       clear_Tarray
+       select case modus
+         case 0    if filetype<>textfile then  p13  swtnl(wrong_file) end if   ' jedes Textfile, speziell aber Textarray durchgehend
+                   int2_off  result=FAT32_Read(handle,Text_Array_Start,file_size)  int2_on
+                   text_laenge=file_size   text_split=0
+         case 2,3  if filetype<>textfile then  p13  swtnl(wrong_file) end if
+                   text_split=0  if modus=3 then  text_split=1 end if          ' jedes Textfile
+                   char_pointer=0   text_pointer=0
+                   file_size=filesize
+                   while file_size>printsize
+                         int2_off  result=FAT32_Read(handle,@text_buffer[0],printsize)  int2_on
+                         if result<0 then  SD_Card_read_error(handle) exit end if
+                         for n=0 to printsize-1
+                             array_print_chr(text_buffer[n])
+                         next n
+                         file_size=file_size-printsize
+                   wend
+                   if file_size then                                           ' der Rest
+                      int2_off  result=FAT32_Read(handle,@text_buffer[0],file_size)  int2_on
+                      if result<0 then  SD_Card_read_error(handle) exit end if
+                      for n=0 to file_size-1
+                          array_print_chr(text_buffer[n])
+                      next n
+                   end if
+
+         case 1    if filetype<>TARfile then  p13  swtnl(wrong_file) end if
+                   int2_off  result=FAT32_Read(handle,Text_Array_Start,textmax)  int2_on    ' 1:1  nur Textarray gesplittet
+                   int2_off  result=FAT32_Read(handle,@text_laenge, 2)           int2_on
+                   int2_off  result=FAT32_Read(handle,@n,2)                      int2_on
+                   int2_off  result=FAT32_Read(handle,@n,2)                      int2_on
+                   int2_off  result=FAT32_Read(handle,@text_split,  2)           int2_on
+       end select
+       result=SD_Close_Handle(handle)
+       text_pointer=0  char_pointer=0
+end sub
+
+sub function xsave(dim handle as short,dim filetype as longword) as short
+const textfile=4
+const TARfile=15
+const bufsize=512
+dim   pr_chr      as byte           volatile
+dim   n           as word           volatile
+dim   text_buffer as byte[bufsize]  volatile
+
+    select case      filetype
+      case textfile  if text_split=0 then
+                        int2_off  result=FAT32_Write(handle, Text_Array_Start, text_laenge)  int2_on
+                     else
+                         text_pointer=0  char_pointer=0   n=0                                    ' Start
+                         while char_pointer<0xFFFF                                               ' Abbruchbedingung
+                               if n=bufsize then                                                 ' Puffer voll?
+                                  int2_off  result=FAT32_Write(handle, @text_buffer, bufsize)  int2_on  ' in Datei
+                                  n=0
+                               end if
+                               pr_chr=array_read_chr                                             ' aus Array lesn
+                               if pr_chr=0 then break end if
+                               if pr_chr=13 then                                                 ' String-Ende?
+                                  text_buffer[n]=pr_chr                                          ' Puffer dazwischen geschaltet zur Beschleunigung
+                                  inc(n)                                                         '
+                                  pr_chr=10                                                      ' Newline schreiben
+                                  text_buffer[n]=pr_chr
+                                  inc(n)
+                               else
+                                   if (pr_chr>31) or (pr_chr=9) then                             ' druckbares Zeichen oder Tabulator ?
+                                      text_buffer[n]=pr_chr
+                                      inc(n)
+                                   end if
+                               end if
+                         wend
+                         if n>0 then  int2_off  result=FAT32_Write(handle, @text_buffer, n)  int2_on  end if
+                     end if
+      case TARfile   int2_off  result=FAT32_Write(handle, Text_Array_Start, textmax)      int2_on
+                     int2_off  result=FAT32_Write(handle, @text_laenge, 2)                int2_on
+                     int2_off  result=FAT32_Write(handle, @text_pointer,2)                int2_on
+                     int2_off  result=FAT32_Write(handle, @char_pointer,2)                int2_on
+                     int2_off  result=FAT32_Write(handle, @text_split,  2)                int2_on
+      case else      p13       swtnl(wrong_file)
+    end select
+    result=SD_Close_Handle(handle)
+end sub
+
+sub function draw_text(dim handle as short) as short
+const printsize=512
+dim   n            as  longword         volatile
+dim   file_size    as  longword         volatile
+dim   text_buffer  as  byte[printsize]  volatile
+
+    tft_cls9                                                                   ' Anzeigen
+    TFT_redirect_cls(0)
+    file_size=filesize
+    while file_size>printsize
+          int2_off  result=FAT32_Read(handle,@text_buffer[0],printsize)  int2_on
+          if result<0 then  SD_Card_read_error(handle) exit end if
+          for n=0 to printsize-1   
+              con(text_buffer[n]) 
+              if mvar=3 then  result=SD_Close_Handle(handle) exit end if
+          next n
+          file_size=file_size-printsize
+    wend
+    if file_size then                                                          ' der Rest
+       int2_off  result=FAT32_Read(handle,@text_buffer[0],file_size)  int2_on
+       if result<0 then  SD_Card_read_error(handle) exit end if
+       for n=0 to file_size-1
+           con(text_buffer[n])  
+           if mvar=3 then  result=SD_Close_Handle(handle) exit end if
+       next n
+    end if
+    result=SD_Close_Handle(handle)
+end sub
+
 sub procedure print_textarray
 dim pr_chr as char volatile
 
@@ -26113,11 +26285,11 @@ dim pr_chr as char volatile
     if text_split then                                                         ' Text ist in einzelne Strings aufgeteilt
        while char_pointer<0xFFFF
              pr_chr=array_read_chr                                             ' aus Array lesn
-             if pr_chr=0 then exit end if
+             if pr_chr=0 then exit end if                                      ' Fehler
              if pr_chr=13 then                                                 ' String-Ende?
-                unl
+                unl                                                            ' Newline senden
              else
-                 if pr_chr > 31 then                                           ' druckbares Zeichen?
+                 if (pr_chr>31) or (pr_chr=9) then                             ' druckbares Zeichen oder Tabulator ?
                     uart(pr_chr)                                               ' drucken!
                  end if
              end if
@@ -26201,23 +26373,72 @@ dim x    as word    volatile
 end sub
 #endif
 
-sub procedure instr_draw
+sub procedure instr_xload                                                      ' Textdatei ins Textarray T() laden
 const Read_mode=0
-      Bitmap=5
+const textfile=4
+const TARfile=15
+const Anyfile=99
 dim   test9, posit as word        volatile
+dim   fhandle      as short       volatile
 dim   pstring      as string[256] volatile
 
-    if TFT_started=0 then  p19 exit end if
     posit = position(3, ",", 0)
-    if posit then  test9 = get_parameters(posit)  else  test9=0  clear_paras  end if
+    if posit then  test9 = get_parameters(posit) else  test9=0  clear_paras end if
+    pstring=pstr                                                               ' Arbeitsstring zwischenspeichern (wird eigentlich nicht gebraucht)
+    fhandle=SD_Open_File_for_read_write(2, Anyfile, Read_mode)                 ' Datei öffnen
+    if perror then  swtnl("opening eror") exit end if
+    xload(fhandle, para[0],l_resultat)                                         ' laden
+    pstr=pstring                                                               ' zurück speichern
+end sub
+
+sub procedure instr_xsave
+const Write_mode=1
+const textfile=4
+const TARfile=15
+const Anyfile=99
+dim   test9, posit as word        volatile
+dim   fhandle      as short       volatile
+dim   pstring      as string[256] volatile
+
+    posit = position(3, ",", 0)
+    if posit then  test9 = get_parameters(posit) else  test9=0  clear_paras end if
+    pstring=pstr                                                               ' Arbeitsstring zwischenspeichern (wird eigentlich nicht gebraucht)
+    fhandle=SD_Open_File_for_read_write(2, Anyfile, Write_mode)                ' öffnen
+    if perror then  swtnl("opening eror") exit end if
+    xsave(fhandle, l_resultat)                                                 ' speichern
+    pstr=pstring                                                               ' zurück speichern
+end sub
+
+sub procedure instr_draw                                                       ' Primitives, Bilder, Texte 'zeichnen'
+const Read_mode=0
+      Bitmap=5
+      Any_file=99
+dim   test9, posit as word        volatile
+dim   fhandle      as short       volatile
+dim   pstring      as string[256] volatile
+
+    posit = position(3, ",", 0)
+    if posit then  test9 = get_parameters(posit)  else  test9=0  clear_paras end if
     if progline[3]<>34 then                                                    ' Zeichenkette länger als 1 Zeichen -> File-Name
        if test9<3 then  par[2]=tru end if
        pstring=pstr
-       draw_image(SD_Open_File_for_read_write(1, Bitmap, Read_mode), para[0], para[1], longword(par[2]))
+       fhandle=SD_Open_File_for_read_write(1, Any_file, Read_mode)             ' liefert filetype in l_resultat
+       if perror then  swtnl("opening eror") exit end if
+       if l_resultat =5 then                                                   ' BMP
+          if TFT_started=0 then  p19  swtnl(tft_not_ready) exit end if         ' geht nur auf TFT-LCD
+          draw_image(fhandle, para[0], para[1], longword(par[2]))
+       else
+           if l_resultat =4 then                                               ' TXT
+              draw_text(fhandle)
+           else
+               p13  swtnl("only BMP or TXT")
+           end if
+       end if
        pstr=pstring
        exit                                                                    ' draw image fertig
     end if
     if progline[1]<>34 then  p03 exit end if                                   ' ab hier draw primitives ----------------------------------
+    if (TFT_started=0) and (progline[2]<>"x") then  p19  swtnl(tft_not_ready) exit end if  ' geht nur auf TFT-LCD - ausser Textarray drucken
     TFT_restore_draw_colors
     select case progline[2]
       case "a"                                                                 ' Bildschirm kalibrieren
@@ -26382,7 +26603,7 @@ dim   pstring      as string[256] volatile
            start_farb = word(para[0])
            end_farb   = word(para[1])
            farb_dir   = testbit(para[2], 0)
-      case "x"
+      case "x"                                                                 ' Textarray ausdrucken
            if test9=1 then text_split=testbit(para[0],0) end if
            cnl
            print_textarray
@@ -26467,8 +26688,8 @@ sub procedure set_time
 dim mh, mm, ms as word volatile
 
     time_set_flag=0
-    if length(pstr)  <> 8                   then  p13 exit end if
-    if (pstr[2] <> ":") or (pstr[5] <> ":") then  p02 exit end if
+    if length(pstr)  <> 8                   then  p13 exit end if              ' Fehler 13  Wert
+    if (pstr[2] <> ":") or (pstr[5] <> ":") then  p02 exit end if              ' Fehler 2   Syntax
     mh = 10 * get_val_pstr(0) + get_val_pstr(1)
     if mh>23 then  p13 exit end if
     hours = mh
@@ -27631,7 +27852,7 @@ end sub
 sub procedure instr_run                                                        ' Anweisung run
     if pmode=1       then  perror=11   exit end if                             ' Programm-Modus? nicht erlaubt
     if progline[2]>0 then  instr_load       end if                             ' zusaetzliche Parameter? -> load Instruktion
-    if (longword(progend) - longword(prog_mem)) = 2 then  exit end if          ' kein Programm?
+    if (longword(progend) - longword(prog_mem)) < 8 then  cwtnl(noprog) exit end if  ' kein Programm?
     release_interrupts                                                         ' Hardware-Interrupts aus
     clear_all                                                                  ' Alle Variablen loeschen
     set_RAM_adress
@@ -27882,6 +28103,8 @@ sub procedure select_instruction                                               '
                    case 11   instr_mserver
                    case 16   instr_dds
                    case 13   instr_rdump
+                   case 25   instr_xload
+                   case 26   instr_xsave
                      #ifndef 405RG then
                    case 20   instr_key
                      #endif
