@@ -9,14 +9,15 @@ program ArmBasicV2
 
 'Boards:
 '======================================
-#define 407ZG                                                                  ' alternativ
+'#define 407ZG                                                                  ' alternativ
 '#define 429IG                                                                  ' alternativ
+'
 '#define 407mini                                                                ' alternativ
 '#define 405RG                                                                  ' alternativ
 '#define VG   ' for the 407mini-Board but with 405RG-Software                   ' zusätzlich zu 405RG (405er Firmware auf F407VG)
 '#define PyBoard                                                                ' zusätzlich zu 405RG (405er Firmware auf PyBoard)
 '#define WeAct                                                                  ' zusätzlich zu 405RG (405er Firmware auf WeAct Studio Board)
-'#define 411                                                                    ' alternativ
+#define 411                                                                    ' alternativ
 '#define 401                                                                    ' zusätzlich zu 411   (411er Firmware auf F401)
 '#define debug                                                                  ' zusätzlich
 '======================================
@@ -70,22 +71,22 @@ typedef laststring          as string[128]
 '2.) Konstanten   ==============================================================================================================================
 ' USB-Start-Adress
 #ifdef 407mini then                                                            ' 407miniBoard   'Basic407'
-const usb_start_adr =0x288 '94                                                     ' 288
+const usb_start_adr =0x28C '94                                                     ' 288
 #endif
 
 #ifdef 407ZG then                                                              ' F407ZG-Board   'BasicZG'
-const usb_start_adr =0x28C                                                     ' 288
+const usb_start_adr =0x288                                                     ' 288
 #endif
 
 #ifdef 405RG then                                                              ' zusätzlich:
    #ifdef WeAct then                                                           ' WeAct F405RG   'Basic405'
-   const usb_start_adr =0x288                                                  ' 304
+   const usb_start_adr =0x28C                                                  ' 304
    #endif
    #ifdef Pyboard then                                                         ' PyBoard        'BasicPyB'
-   const usb_start_adr =0x288                                                  ' 304
+   const usb_start_adr =0x28C                                                  ' 304
    #endif
    #ifdef VG then                                                              ' F407mini mit 405er Firmware  'BasicVG'
-   const usb_start_adr =0x288                                                  ' 304
+   const usb_start_adr =0x28C                                                  ' 304
    #endif
 #endif
 
@@ -1323,7 +1324,8 @@ DIM
     TFT_Invers32      as longword
     TFT_orient        as word                                                  ' Portrait / Landscape
     Char_Offset       as word                                                  ' Abstand zwischen 2 Zeichen
-    fontpointer       as ^far const byte                                       ' Zeiger auf aktuellen Font
+    fontpointer       as ^far const byte                                       ' Zeiger auf aktuellen Font für Instruktion text
+    printfontpointer  as ^far const byte                                       ' Zeiger auf aktuellen Font für Instruktion print
     small_font        as word                                                  ' Umschalter für Printfont
     TFT_X_Hi          as Byte                                                  ' Wert für TFT-Adresseinstellung
     TFT_X_Lo          as Byte                                                  '                 "
@@ -1343,12 +1345,14 @@ DIM
     TFT_Char_Hight    as word                                                  ' Fonthöhe
     TFT_cursor        as word                                                  ' aktiviert Cursor (nur im Zeileneditor, Inputstr-Routine)
     TFT_Blink         as word
-    TFT_scroll_mode   as word                                                  ' 0=cannot scroll, 1=software scroll, 2=hardware scroll
+    TFT_Scroll_Mode   as word                                                  ' 0=cannot scroll, 1=software scroll, 2=hardware scroll
+    Scroll_Area_Active as word                                                 ' 0=not active,  1=active
     TFT_Color_Mode    as word                                                  ' Schalter: 0=Off, 1=On
     TFT_Umbruch_Zeile as word                                                  ' Zeilen-Nr.: TFT-Zeile mit Länge grösser als TFT-Breite wird umgebrochen
     TFT_Scroll_Cnt    as integer  'word                                        ' Scroll-Zähler
     TFT_Umbruch       as word                                                  ' TFT-Zeilen-Umbruch ein=1, aus=0
     TFT_Cursor_Mode   as word                                                  ' Editor sendet Cursor rechts (damit es auch auf einfachen Terminals geht, wird das Zeichen unter dem Cursor gesendet)
+    TFT_Cursor_Color  as word                                                  ' Cursorfarbe
     TFT_SCM           as word                                                  ' ScrollmodusSchalter/Umbruchzähler >0: Ein
     TFT_SCM_MAX       as word                                                  ' max. Zählerwert
     TFT_NL_Cnt        as word                                                  ' Newlines-Zähler
@@ -1389,7 +1393,7 @@ DIM
     sound_phase    as longword[voicemax]                                       ' Phasen-ACCU je Stimme
     sound_offset   as longword[voicemax]                                       ' Phasen-Versatz je Stimme
     voice_key      as byte[64]                                                 ' Speicher für Stimme auf Taste
-    null_line      as word                                                     ' Mittel-Wert für DACs
+    'null_line      as word                                                     ' Mittel-Wert für DACs
     adsr_on        as word                                                     ' schaltet ADSR-Fmod für play ein
     g_modulator    as float                                                    ' Lautstärke für Tutti Voices
     v_modulator    as float[voicemax]                                          ' Lautstärke für einzelne Stimme
@@ -1569,7 +1573,7 @@ DIM
     TFT_zeile, TFT_spalte, TFT_Mzeile, TFT_Mspalte as integer
     TFT_font, filled, pen, farb_dir as word                                    ' TFT-Text, Grafik
     TFT_color, prg_TFT_color, TFT_Backcol, prg_TFT_Backcol, vfarb, hfarb, fillfarb, start_farb, end_farb  as longword   ' TFT-Farben
-    TFT_print_color, TFT_cursor_form as word                                   ' TFT-Farbe für print
+    TFT_print_color, TFT_cursor_form, TFT_print_Backcol, konsole_color as word ' TFT-Farben für print / input
     kzeile, kspalte    as word                                                 ' Hilfsvariablen für Touch-Keyboard
     x_coord_raw, y_coord_raw, x_raw, y_raw, x_coord, y_coord  as word          ' Koordinaten für Touch-Eingabe
     X_offset, Y_offset as integer                                              ' Calibrierdaten für Touch
@@ -2004,6 +2008,8 @@ sub procedure tft_write_text_field(dim x,y,c,b,s as word)  forward
 sub procedure TFT_redirect_cls(dim delete as word)  forward
 sub procedure palette_on  forward
 sub procedure palette_off forward
+sub procedure TFT_Scroll_Area   forward
+sub procedure TFT_Scroll_Undone forward
 sub procedure TFT_Scroll_1Line  forward
 
 #ifdef 407ZG then
@@ -3662,8 +3668,8 @@ sub procedure Timer4_interrupt() iv IVT_INT_TIM4 ics ICS_AUTO                  '
     sound_phase[15]=sound_phase[15] + sound_offset[15]
     samplel = (soundbuffer[sound_phase[0] >> 22] * v_modulator[0]) + (soundbuffer[sound_phase[2] >> 22] * v_modulator[2]) + (soundbuffer[sound_phase[4] >> 22] * v_modulator[4]) + (soundbuffer[sound_phase[6] >> 22] * v_modulator[6]) + (soundbuffer[sound_phase[8] >> 22] * v_modulator[8]) + (soundbuffer[sound_phase[10] >> 22] * v_modulator[10]) + (soundbuffer[sound_phase[12] >> 22] * v_modulator[12]) + (soundbuffer[sound_phase[14] >> 22] * v_modulator[14])
     sampler = (soundbuffer[sound_phase[1] >> 22] * v_modulator[1]) + (soundbuffer[sound_phase[3] >> 22] * v_modulator[3]) + (soundbuffer[sound_phase[5] >> 22] * v_modulator[5]) + (soundbuffer[sound_phase[7] >> 22] * v_modulator[7]) + (soundbuffer[sound_phase[9] >> 22] * v_modulator[9]) + (soundbuffer[sound_phase[11] >> 22] * v_modulator[11]) + (soundbuffer[sound_phase[13] >> 22] * v_modulator[13]) + (soundbuffer[sound_phase[15] >> 22] * v_modulator[15])
-    DAC_DHR12R1 = integer(samplel * g_modulator) + null_line
-    DAC_DHR12R2 = Integer(sampler * g_modulator) + null_line
+    DAC_DHR12R1 = integer(samplel * g_modulator) + 2048  'null_line
+    DAC_DHR12R2 = Integer(sampler * g_modulator) + 2048   'null_line
 end sub
 #else
 sub procedure Timer4_interrupt() iv IVT_INT_TIM4                               ' 1 Sekundeninterrupt für Frequenz-Zähler (F411/F401)
@@ -3793,32 +3799,32 @@ sub procedure Timer11_interrupt() iv IVT_INT_TIM1_TRG_COM_TIM11 ics ICS_AUTO   '
     UIF_TIM11_SR_bit=0
        'relay.0=not relay.0
     'end if
-    if milli_int1 then
+    if milli_int1=1 then
        inc(milli1_timer)
        if milli1_timer = milli1_time  then
-          milli1_timer=0   milli_int1=0
-          int_helper(9)    milli_int1=1                                        ' Interrupt-Nr. 9
+          milli1_timer=0
+          int_helper(09)                                                       ' Interrupt-Nr. 9
        end if
     end if
     if milli_int2 then
        inc(milli2_timer)
        if milli2_timer = milli2_time  then
-          milli2_timer=0   milli_int2=0
-          int_helper(12)   milli_int2=1                                        ' Interrupt-Nr. 12
+          milli2_timer=0
+          int_helper(12)                                                       ' Interrupt-Nr. 12
        end if
     end if
     if milli_int3 then
        inc(milli3_timer)
        if milli3_timer = milli3_time  then
-          milli3_timer=0   milli_int3=0
-          int_helper(13)   milli_int3=1                                        ' Interrupt-Nr. 13
+          milli3_timer=0
+          int_helper(13)                                                       ' Interrupt-Nr. 13
        end if
     end if
     if milli_int4 then
        inc(milli4_timer)
        if milli4_timer = milli4_time  then
-          milli4_timer=0   milli_int4=0
-          int_helper(24)   milli_int4=1                                        ' Interrupt-Nr. 24
+          milli4_timer=0
+          int_helper(24)                                                       ' Interrupt-Nr. 24
        end if
     end if
 end sub
@@ -4508,7 +4514,7 @@ end sub
 
 'TFT Routines                                                                   --------------------------------------------------------------------------
 sub procedure TFT_reset_cursor                                                 ' Cursor off
-    TFT_Set_Pen(TFT_backcol,1)
+    TFT_Set_Pen(TFT_print_backcol,1)
     if  TFT_cursor_form then
         TFT_V_Line(TFT_zeile*TFT_Char_Hight, TFT_zeile*TFT_Char_Hight+TFT_Char_Hight-1, TFT_spalte*TFT_Char_With)
     else
@@ -4517,7 +4523,7 @@ sub procedure TFT_reset_cursor                                                 '
 end sub
 
 sub procedure TFT_set_cursor                                                   ' Cursor on
-    TFT_Set_Pen(TFT_color, 1)
+    TFT_Set_Pen(TFT_Cursor_Color, 1)
     if  TFT_cursor_form then                                                   ' vertical line
         TFT_V_Line(TFT_zeile*TFT_Char_Hight, TFT_zeile*TFT_Char_Hight + TFT_Char_Hight-1, TFT_spalte*TFT_Char_With)
     else
@@ -4569,16 +4575,16 @@ sub procedure TFT_cursor_right                                                 '
 end sub
 
 sub procedure TFT_chr144                                                       ' Ersatz für Zeichen 144
-    TFT_Set_Pen(TFT_backcol,1)
-    TFT_Set_Brush(1,TFT_backcol,0,0,0,0)
+    TFT_Set_Pen(TFT_print_backcol,1)
+    TFT_Set_Brush(1,TFT_print_backcol,0,0,0,0)
     TFT_Rectangle(TFT_spalte *TFT_Char_With, TFT_zeile *TFT_Char_Hight , TFT_spalte *TFT_Char_With +TFT_Char_With, TFT_zeile *TFT_Char_Hight +TFT_Char_Hight)
     TFT_Set_Pen(TFT_print_Color,1)
     TFT_H_Line(TFT_spalte *TFT_Char_With +1, TFT_spalte *TFT_Char_With +TFT_Char_With-1, TFT_zeile *TFT_Char_Hight +TFT_Char_Hight-2)
 end sub
 
 sub procedure TFT_chr160                                                       ' Ersatz für Zeichen 160
-    TFT_Set_Pen(TFT_backcol,1)
-    TFT_Set_Brush(1,TFT_backcol,0,0,0,0)
+    TFT_Set_Pen(TFT_print_backcol,1)
+    TFT_Set_Brush(1,TFT_print_backcol,0,0,0,0)
     TFT_Rectangle(TFT_spalte *TFT_Char_With, TFT_zeile *TFT_Char_Hight , TFT_spalte *TFT_Char_With +TFT_Char_With, TFT_zeile *TFT_Char_Hight +TFT_Char_Hight)
     TFT_Set_Pen(TFT_print_Color,1)
 end sub
@@ -4595,8 +4601,8 @@ sub procedure TFT_backstep                                                     '
 end sub
 
 sub procedure TFT_delete_line(dim TFTzeile, TFTStartSpalte, TFTEndspalte as word) ' Zeile teilweise/komplett löschen
-    TFT_Set_Pen(TFT_backcol, 1)
-    TFT_Set_Brush(1, TFT_backcol,0,0,0,0)
+    TFT_Set_Pen(TFT_print_backcol, 1)
+    TFT_Set_Brush(1, TFT_print_backcol,0,0,0,0)
     if TFTEndSpalte=0 then  TFTEndSpalte = TFT_With -1  end if
     TFT_Rectangle(TFTStartSpalte *TFT_Char_With, TFTzeile *TFT_Char_Hight , TFTEndspalte, TFTzeile *TFT_Char_Hight +TFT_Char_Hight)
 end sub
@@ -4637,16 +4643,7 @@ sub procedure TFT_Newline                                                      '
               if TFT_SCM=0 then
                  TFT_SCM=1                                                     ' Zeilenumbruch!
                  TFT_SCM_MAX=0
-                 if TFT_type>TFT_SPI_MAX then
-                    #ifdef 407ZG then
-                    Parallel_Scroll_Area                                       ' Scrollen aktivieren
-                    #endif
-                    #ifdef VG then
-                    Parallel_Scroll_Area                                       ' Scrollen aktivieren
-                    #endif
-                 else
-                     SPI_Scroll_Area                                          ' Scrollen aktivieren
-                 end if
+                 TFT_Scroll_Area
               end if
               TFT_scroll                                                       ' Scrollen
            else
@@ -4666,16 +4663,7 @@ sub procedure TFT_Line_Break                                                   '
        if TFT_scroll_mode>0 then                                               ' Display kann Scrollen?
           if TFT_SCM=0 then
              TFT_SCM=1                                                         ' Zeilenumbruch!
-             if TFT_type>TFT_SPI_MAX then
-                #ifdef 407ZG then
-                Parallel_Scroll_Area                                           ' Scrollen aktivieren
-                #endif
-                #ifdef VG then
-                Parallel_Scroll_Area                                           ' Scrollen aktivieren
-                #endif
-             else
-                 SPI_Scroll_Area                                               ' Scrollen aktivieren
-             end if
+             TFT_Scroll_Area
              TFT_Scroll_Cnt=1
              TFT_zeile=0
           end if
@@ -4771,18 +4759,20 @@ dim merker as word volatile
                         TFT_print_Color = word(palette_colors16[VT100_Palette[escape_value[1] -30]])
                     end if
                     if escape_value[0]=01 then
-                       if small_font then
-                          TFT_Set_Font(@Lucida_Console7x11_Regular, TFT_print_Color, FO_HORIZONTAL)
-                       else
-                           TFT_Set_Font(@Courier_New8x16_Bold, TFT_print_Color, FO_HORIZONTAL)
-                       end if
+                       TFT_Set_Font(printfontpointer, TFT_print_Color, FO_HORIZONTAL)
+                       'if small_font then
+'                          TFT_Set_Font(@Lucida_Console7x11_Regular, TFT_print_Color, FO_HORIZONTAL)
+'                       else
+'                           TFT_Set_Font(@Courier_New8x16_Bold, TFT_print_Color, FO_HORIZONTAL)
+'                       end if
                     end if
                     if escape_value[0]=22 then
-                       if small_font then
-                          TFT_Set_Font(@Lucida_Console7x11_Regular, TFT_print_Color, FO_HORIZONTAL)
-                       else
-                           TFT_Set_Font(@Courier_New8x16_Regular, TFT_print_Color, FO_HORIZONTAL)
-                       end if
+                       TFT_Set_Font(printfontpointer, TFT_print_Color, FO_HORIZONTAL)
+                       'if small_font then
+'                          TFT_Set_Font(@Lucida_Console7x11_Regular, TFT_print_Color, FO_HORIZONTAL)
+'                       else
+'                           TFT_Set_Font(@Courier_New8x16_Regular, TFT_print_Color, FO_HORIZONTAL)
+'                       end if
                     end if
                  end if
               end if
@@ -4842,6 +4832,7 @@ dim merker as word volatile
                          if (backsign = "_") then
                             TFT_chr144                                         ' ErsatzZeichen
                          end if
+                         TFT_Set_Font(printfontpointer, TFT_print_color, FO_HORIZONTAL)
                          TFT_Write_Char(pchr, TFT_Spalte*TFT_Char_With, TFT_Zeile*TFT_Char_Hight)      ' dann Zeichen ausgeben
                      end if
                  end if
@@ -5491,6 +5482,7 @@ Sub procedure set_konsole_color(dim coleur, intens, hcolor as word)            '
     end if
     con("3")  con(byte(coleur) +48)  con(";")
     con("4")  con(byte(hcolor) +48)  con("m")
+    konsole_color=coleur
 End Sub
 
 Sub procedure set_uart_color(dim coleur, intens, hcolor as word)               ' set UART text foreground colour
@@ -5509,7 +5501,7 @@ sub procedure set_system_color                                                 '
     if hiliting then
        set_konsole_color(6,0,0)
        if is_konsole_on_TFT then
-          TFT_Backcol=0
+          TFT_print_Backcol=0
        end if
     end if
 end sub
@@ -5518,7 +5510,7 @@ sub procedure uart_system_color                                                '
     if hiliting then
        set_uart_color(6,0,0)
        if uart_nr>6 then
-          TFT_Backcol=0
+          TFT_print_Backcol=0
        end if
     end if
 end sub
@@ -7255,33 +7247,66 @@ end sub
   #endif
 #endif
 
+sub procedure TFT_Scroll_Area
+    if TFT_type>TFT_SPI_MAX then
+       #ifdef 407ZG then
+       Parallel_Scroll_Area
+       #endif
+       #ifdef VG then
+       Parallel_Scroll_Area
+       #endif
+    end if
+    if (TFT_type=6) and (testbit(RTC_BKP5R,22)=1) then
+       SPI_Scroll_Area
+    end if
+    Scroll_Area_Active=1
+end sub
 
-sub procedure TFT_Scroll_1Line                                                 ' Alle
-    if TFT_Scroll_Cnt < (tft_max_z+1) then
+sub procedure TFT_Scroll_Undone
+    if Scroll_Area_Active then
        if TFT_type>TFT_SPI_MAX then
           #ifdef 407ZG then
-          Parallel_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
+          Parallel_Scroll_Undone
           #endif
           #ifdef VG then
-          Parallel_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
+          Parallel_Scroll_Undone
           #endif
-       else
-           SPI_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
        end if
-    else
-        TFT_Scroll_Cnt=0
-        if TFT_type>TFT_SPI_MAX then
-           #ifdef 407ZG then
-           Parallel_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
-           #endif
-           #ifdef VG then
-           Parallel_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
-           #endif
-        else
-            SPI_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
-        end if
+       if TFT_type=6 then
+          SPI_Scroll_Undone
+       end if
+       Scroll_Area_Active=0
     end if
-    inc(TFT_Scroll_Cnt)
+end sub
+
+sub procedure TFT_Scroll_1Line         
+    if Scroll_Area_Active then                                                 ' Alle
+       if TFT_Scroll_Cnt < (tft_max_z+1) then
+          if TFT_type>TFT_SPI_MAX then
+             #ifdef 407ZG then
+             Parallel_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
+             #endif
+             #ifdef VG then
+             Parallel_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
+             #endif
+          else
+              SPI_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
+          end if
+       else
+           TFT_Scroll_Cnt=0
+           if TFT_type>TFT_SPI_MAX then
+              #ifdef 407ZG then
+              Parallel_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
+              #endif
+              #ifdef VG then
+              Parallel_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
+              #endif
+           else
+               SPI_Scroll(TFT_Scroll_Cnt*TFT_Char_Hight)
+           end if
+       end if
+       inc(TFT_Scroll_Cnt)
+    end if
 end sub
 
 sub procedure SPI_Scroll_Area                                             '
@@ -7904,7 +7929,7 @@ dim button_red, button_blue, button_silver, button_white, test_bit as word     v
     end select
     do
       XPT2046_read(0)
-      if mvar=3 then TFT_Fill_Screen(tft_backcol)  TFT_zeile=0  TFT_spalte=0  exit end if
+      if mvar=3 then TFT_Fill_Screen(tft_print_backcol)  TFT_zeile=0  TFT_spalte=0  exit end if
       if (x_coord > 60) and (x_coord < 140) and (y_coord > 80) and (y_coord < 120) then
          select case modus
            #ifndef 411 then
@@ -7951,7 +7976,7 @@ dim button_red, button_blue, button_silver, button_white, test_bit as word     v
            case 2    GPIOC_ODR.14 = not (GPIOC_IDR.14)  result.1 = GPIOC_IDR.14 xor RTC_BKP5R.4
            #endif
            case 1    result.2 = not (result.2)
-           case 3    result=27 TFT_Fill_Screen(tft_backcol)  TFT_zeile=0  TFT_spalte=0  exit
+           case 3    result=27 TFT_Fill_Screen(tft_print_backcol)  TFT_zeile=0  TFT_spalte=0  exit
            case 4    result=4
          end select
          if result.2 then cl3 = button_red  else  cl3 = button_blue  end if   
@@ -7970,7 +7995,7 @@ dim button_red, button_blue, button_silver, button_white, test_bit as word     v
            case 2    GPIOC_ODR.15 = not (GPIOC_IDR.15)  result.1 = GPIOC_IDR.15 xor RTC_BKP5R.4
            #endif
            case 1    result.3 = not(result.3)
-           case 3    result.2 = 1  TFT_Fill_Screen(tft_backcol)  TFT_zeile=0  TFT_spalte=0  exit
+           case 3    result.2 = 1  TFT_Fill_Screen(tft_print_backcol)  TFT_zeile=0  TFT_spalte=0  exit
            case 4    result   = 8
          end select
          if testbit(result,3) then  cl4 = button_red  else  cl4 = button_blue  end if   
@@ -7997,7 +8022,7 @@ dim button_red, button_blue, button_silver, button_white, test_bit as word     v
       end if
       delay15
       loop until (x_coord>260) and (y_coord>30) and (x_coord<300) and (y_coord<60)
-      TFT_Fill_Screen(tft_backcol)  TFT_zeile=0  TFT_spalte=0
+      TFT_Fill_Screen(tft_print_backcol)  TFT_zeile=0  TFT_spalte=0
 end sub
 
 sub procedure ok_button()                                                      ' from PIC32
@@ -8009,9 +8034,9 @@ dim button_white as word volatile
     tft_write_constant_text("OK", 160 -14, 120 -10)
     do
       XPT2046_read(0)
-      if mvar=3 then  TFT_Fill_Screen(tft_backcol)  TFT_zeile=0  TFT_spalte=0 exit end if
+      if mvar=3 then  TFT_Fill_Screen(tft_print_backcol)  TFT_zeile=0  TFT_spalte=0 exit end if
     loop until (x_coord>120) and (y_coord>100) and (x_coord<200) and (y_coord<160)
-    TFT_Fill_Screen(tft_backcol)
+    TFT_Fill_Screen(tft_print_backcol)
 end sub
 
 sub procedure message_box()                                                    ' from PIC32
@@ -8025,7 +8050,7 @@ dim button_white as word volatile
     varstr[7][18] = 0
     TFT_Write_Text(varstr[7], 160 - 80, 120 -60)
     ok_button
-    TFT_Fill_Screen(tft_backcol)  TFT_zeile=0  TFT_spalte=0
+    TFT_Fill_Screen(tft_print_backcol)  TFT_zeile=0  TFT_spalte=0
 end sub
 
 sub procedure I2C1_TimeoutCallback(dim errorCode as byte)
@@ -9250,8 +9275,8 @@ dim xfactor_oben, xfactor_unten, yfactor_links, yfactor_rechts as float volatile
     RTC_BKP1R = float_to_longword(Y_factor)
     RTC_BKP2R = longword((X_offset <<16) + (Y_offset and 0xFFFF))
     DBP_OFF     cnl
-    longword_to_float(RTC_BKP0R)   X_factor = resultat                         ' wieder auslesen
-    longword_to_float(RTC_BKP1R)   Y_factor = resultat
+    longword_to_float(RTC_BKP0R)       X_factor = resultat                     ' wieder auslesen
+    longword_to_float(RTC_BKP1R)       Y_factor = resultat
     X_offset = integer(RTC_BKP2R>>16)  Y_offset = integer(RTC_BKP2R and 0xFFFF)
     if is_konsole_on_TFT then
        tft_cls9
@@ -9293,12 +9318,13 @@ end sub
 
 sub procedure set_basic_colors
     if use_palette then
-       TFT_color=9      TFT_Backcol=16    vfarb=9         hfarb=16          fillfarb=18
-       aktiv_farbe=2    inakt_farbe=5     stat_farbe=4    alarm_farbe=2     TFT_print_Color = vt100_palette[7]
+       TFT_color=9      TFT_Backcol=0     vfarb=9         hfarb=16          fillfarb=18       TFT_Cursor_Color=9
+       aktiv_farbe=2    inakt_farbe=5     stat_farbe=4    alarm_farbe=2     TFT_print_Color = vt100_palette[7]    TFT_print_Backcol=0
     else
-        TFT_color = cl_palette[9]    TFT_Backcol = cl_palette[16]  vfarb = cl_palette[9]        hfarb = cl_palette[16]   fillfarb = cl_palette[18]
-        aktiv_farbe = cl_palette[2]  inakt_farbe = cl_palette[5]   stat_farbe = cl_palette[4]   alarm_farbe = cl_palette[2]
-        farb_dir = LEFT_TO_RIGHT     start_farb = cl_black         end_farb = cl_white          TFT_print_Color = cl_palette[vt100_palette[7]]
+        TFT_color   = cl_palette[9]   TFT_Backcol = cl_palette[0]   vfarb      = cl_palette[9]            hfarb = cl_palette[16]
+        aktiv_farbe = cl_palette[2]   inakt_farbe = cl_palette[5]   stat_farbe = cl_palette[4]      alarm_farbe = cl_palette[2]
+        farb_dir    = LEFT_TO_RIGHT   start_farb  = cl_black        end_farb   = cl_white              fillfarb = cl_palette[18]
+        TFT_print_Color = cl_palette[vt100_palette[7]]              TFT_print_Backcol=cl_palette[0]    TFT_Cursor_Color=cl_palette[9]
     end if
     pen=1  filled=0
 end sub
@@ -9388,7 +9414,7 @@ sub procedure Start_TFT
     else
         palette_off
     end if
-    tft_fill_screen(tft_backcol)
+    tft_fill_screen(tft_print_backcol)
     TFT_Set_Pen(vfarb, pen)
     TFT_Set_Brush(filled, fillfarb, 0, 0, 0, 0)
     TFT_Set_Print_Mode
@@ -9432,7 +9458,7 @@ dim n as word volatile                                                         '
     else  
         TFT_Invers8=0   TFT_Invers16=0      TFT_Invers32=0
     end if
-    TFT_font=0   TFT_Spalte=0   TFT_Zeile=0   TFT_cursor=0   
+    TFT_font=0   TFT_Spalte=0   TFT_Zeile=0   TFT_cursor=0       Scroll_Area_Active=0
     TFT_Scroll_Cnt=1   TFT_SCM=0   TFT_NL_Cnt=0   TFT_NL_Max=0   TFT_Umbruch=0   TFT_SCM_MAX=0   TFT_Color_Mode=1
     longword_to_float(RTC_BKP0R)   X_factor = resultat   longword_to_float(RTC_BKP1R)   Y_factor = resultat
     X_offset = integer(RTC_BKP2R >>16)              Y_offset = integer(RTC_BKP2R and 0xFFFF)
@@ -9539,38 +9565,9 @@ dim n as word volatile                                                         '
     start_tft
 end sub
 
-sub procedure TFT_clear
+sub procedure TFT_clear                                                        ' nur für Touch-Kalibrierfunktion
     if TFT_started=1 then
-       #ifdef 407ZG then
-       if osk_started then
-          TFT_Set_Pen(0, 1)
-          TFT_Set_Brush(1, 0, 0, 0, 0, 0)
-          TFT_Rectangle(0, 0, 799, 240)
-       else
-           TFT_Fill_Screen(0)
-       end if
-       #endif
-       #ifdef VG then
-       if osk_started then
-          TFT_Set_Pen(0, 1)
-          TFT_Set_Brush(1, 0, 0, 0, 0, 0)
-          TFT_Rectangle(0, 0, 799, 240)
-       else
-           TFT_Fill_Screen(0)
-       end if
-       #endif
-       #ifdef Weact then
        TFT_Fill_Screen(0)
-       #endif
-       #ifdef PyBoard then
-       TFT_Fill_Screen(0)
-       #endif
-       #ifdef 407mini then
-       TFT_Fill_Screen(0)
-       #endif
-       #ifdef 411 then
-       TFT_Fill_Screen(0)
-       #endif
        if use_palette then
           TFT_Set_Pen(9, 1)
           TFT_Set_Font(@TFT_defaultFont, 9, FO_HORIZONTAL)
@@ -10303,29 +10300,7 @@ dim n as longword volatile
     next n
 end sub
 
-sub procedure anti_knax
-dim n as longword volatile
-
-    if sound_init=0 then
-       if null_line=2048 then  exit end if
-       for n=0 to 2048
-           null_line = n
-           delay_us(250)
-       next n
-    else
-        if null_line=0 then  exit end if
-        for n=2048 to 0  step -1
-           null_line = n
-           delay_us(250)
-        next n
-    end if
-end sub
-
 sub procedure set_dacs
-    GPIO_Analog_Input(@GPIOA_BASE, _GPIO_PINMASK_4)                            ' Analogausgang 1  zuerst als Eingang
-    GPIO_Analog_Input(@GPIOA_BASE, _GPIO_PINMASK_5)                            ' Analogausgang 2  zuerst als Eingang
-    DAC_DHR12R1 = 0
-    DAC_DHR12R2 = 0
     DAC1_Init(_DAC_CH1_ENABLE)                                                 ' Soundcard Ausgang
     DAC1_Init(_DAC_CH2_ENABLE)                                                 ' Orgel Ausgang
     setbit(DAC_CR,0)    setbit(DAC_CR,16)                                      ' Analog buffer aktivieren
@@ -10356,13 +10331,9 @@ sub procedure init_sound
        stop_all_voices
        clear_midi_modulator
        clear_midi_volume
+       clear_soundbuffer
        g_modulator=0.0
-       set_dacs
        InitTimer4                                                              ' Timer Orgelsound
-       null_line=0
-       if int_marker=0 then
-          anti_knax
-       end if
        tempo=60
        vibrato=0
        tremolo=0
@@ -10373,29 +10344,14 @@ sub procedure init_sound
     end if
 end sub
 
-sub procedure reset_dacs
-    clearbit(DAC_CR,0)    clearbit(DAC_CR,16)                                  ' Analog buffer deaktivieren
-    clearbit(DAC_CR,1)    clearbit(DAC_CR,17)                                  '           "
-    clearbit(DAC_CR,2)    clearbit(DAC_CR,18)                                  '           "
-    DAC1_Deinit()
-    clearbit(GPIOA_ODR,4)
-    clearbit(GPIOA_ODR,5)
-    GPIO_Analog_Input(@GPIOA_BASE, _GPIO_PINMASK_4)                            ' Analogausgang 1  wieder als Eingang
-    GPIO_Analog_Input(@GPIOA_BASE, _GPIO_PINMASK_5)                            ' Analogausgang 2  wieder als Eingang
-end sub
-
 sub procedure sound_off
     if sound_init then
        stop_all_voices
-       if int_marker=0 then
-          anti_knax
-       end if
        NVIC_IntDisable(IVT_INT_TIM4)                                           ' Sound off
        NVIC_IntDisable(IVT_INT_TIM7)                                           ' ADSR off
        RCC_APB1ENR.TIM4EN=0
        RCC_APB1ENR.TIM7EN=0
        NVIC_SetIntPriority(IVT_INT_TIM3,36)                                    ' SystemTimer normale Priority
-       reset_dacs
        sound_init=0
     end if
 end sub
@@ -10685,7 +10641,7 @@ dim error as short volatile
                    MX_interface=0                                              ' testweise
                    'usb1_started=0
                    'NVIC_IntDisable(IVT_INT_OTG_FS)
-                   TFT_Backcol=0   TFT_CLS(0)                                  ' Hintergrundfarbe = schwarz, TFT löschen
+                   TFT_print_Backcol=0   TFT_CLS(0)                                  ' Hintergrundfarbe = schwarz, TFT löschen
                 end if
              end if
           end if
@@ -10756,6 +10712,14 @@ dim error as short volatile
    clear_buffers
    Alt_Fn_Key=testbit(RTC_BKP8R,24)
    actual_line=0   clear_listline
+   #ifndef 411 then
+   set_dacs
+   for dummy=0 to 2048
+       DAC_DHR12R1 = dummy
+       DAC_DHR12R2 = dummy
+       delay300us
+   next dummy
+   #endif
    swtnl("hardware configuration ready, Hardware-Errors: ")   spr(hwfault)
 end sub
 
@@ -12391,14 +12355,14 @@ end sub
 sub procedure inputstr(dim breite as integer)                                  ' Zeileneingabe
 dim k, ctrlflag, rem_flag, einfg_flag, laenge, wait_counter, cursor_activ, noflag as word    volatile
     zeiger, m, n                                                                  as integer volatile
-    ufarbe, tfarbe, einfarbe, uefarbe, alfarbe, umfarbe, listzeiger               as word    volatile
+    ufarbe, tfarbe, einfarbe, uefarbe, alfarbe, umfarbe, listzeiger, anyint       as word    volatile
     meinfueg, xcounter, string_flag, string_count, key_counter, key_repeat        as word    volatile
     svar, startbyte, endbyte, exbyte1, exbyte2, bchar, exbyte3, exbyte4, exbyte5  as byte    volatile
     xkey              as byte[32]    volatile
     eingabe           as string[256] volatile
     function_key_text as string[32]  volatile
     
-    memset(@eingabe[0],0,256)
+    memset(@eingabe[0],0,256)   anyint=check_on_ints
     uefarbe=7   einfarbe=3   alfarbe=1   umfarbe=6
     string_flag=0   string_count=0   exbyte3=91  exbyte4=93   exbyte5=96   TFT_Umbruch=1   tft_cursor_mode=0
     key_repeat=0   key_counter=0   wait_counter=0    key_newest=0    key_released=0   cursor_activ=0   TFT_cursor=0   noflag=0
@@ -12408,7 +12372,7 @@ dim k, ctrlflag, rem_flag, einfg_flag, laenge, wait_counter, cursor_activ, nofla
     bchar = backsign   startbyte=31   endbyte=123   exbyte1=90   exbyte2=92   laenge=126   meinfueg = einfg_flag   xkey[0] = 0   xcounter=0 ' keine Flags/Programmieren
     if is_konsole_on_TFT then
        TFT_cursor=1   cursor_activ=1    TFT_Blink=1
-       if use_palette then  TFT_Backcol=0  TFT_color=9 else  TFT_Backcol=cl_palette[0]  TFT_color=cl_palette[9] end if
+       if use_palette then  TFT_print_Backcol=0  TFT_print_color=9 else  TFT_print_Backcol=cl_palette[0]  TFT_print_color=cl_palette[9] end if
        if TFT_scroll_mode=0 then                                               ' TFT ohne Scroll-Funktion?
           select case (TFT_max_z - TFT_Zeile +1)                               ' den Platz auf dem Display berechnen
             case 2    laenge = 2 * TFT_max_s -4                                ' abhängig von der Zeilen-Position (2 Zeilen passen)
@@ -12434,6 +12398,7 @@ dim k, ctrlflag, rem_flag, einfg_flag, laenge, wait_counter, cursor_activ, nofla
     end if
 while true
     IWDG_KR=0xAAAA
+    if ctrlflag=0 then  all_on_interrupts_again end if
     if com_zeiger>0 then                                                       ' Zeichen empfangen?
        svar = get_one_konsole_byte                                             ' dann eins holen
        if ctrlflag=2 then                                                      ' 2-Schritt-Escape-Sequenz?
@@ -12454,7 +12419,7 @@ while true
           continue
        end if
        if ctrlflag=0 then
-          if svar=27 then ctrlflag=1  continue end if                          ' Escape-Sequenz-Start-Flag setzen
+          if svar=27 then ctrlflag=1  all_interrupts_inactiv  continue end if                          ' Escape-Sequenz-Start-Flag setzen
        end if
        if (n <= laenge) and (svar>0) then                                      ' maximale Zeichenlaenge erreicht?
           if svar=13 then break  end if                                        ' Return? -> fertig
@@ -12549,7 +12514,7 @@ while true
                 if xcounter and (einfg_flag.0 = 0) then
                    con(8)
                    set_konsole_color(uefarbe,0,0)
-                   con(xkey[xcounter -1])
+                   acon(xkey[xcounter -1])
                    set_konsole_color(tfarbe,0,0)
                    con(8)
                    if zeiger then                                              ' nur zur Sicherheit prüfen
@@ -12626,28 +12591,30 @@ while true
                 end if
              end if
              if testbit(einfg_flag,0)  then  xcounter=0  end if
-             if (svar=127) or ((svar=8) and zeiger) then                       ' delete oder Rückschritt
-                if (n>0) and (zeiger<n) then                                   ' Grenzen des Eingabefeldes erreicht?
-                   if (svar=8) and zeiger then                                 ' Rücktaste?
-                      dec(zeiger)                                              ' Position in Eingabe eins nach links
-                      con(8)                                                   ' Cursor nach links
+             if anyint=0 then                                                  ' keine on-Interrupts?
+                if (svar=127) or ((svar=8) and zeiger) then                    ' delete oder Rückschritt
+                   if (n>0) and (zeiger<n) then                                ' Grenzen des Eingabefeldes erreicht?
+                      if (svar=8) and zeiger then                              ' Rücktaste?
+                         dec(zeiger)                                           ' Position in Eingabe eins nach links
+                         con(8)                                                ' Cursor nach links
+                      end if
+                      m = zeiger  dec(n)                                       ' Eingabelänge eins kürzer
+                      VT100_save_pos                                           ' Cursorposition VT100 merken
+                      TFT_cursor_mode=1
+                      while m < n                                              ' alle rechten Zeichen
+                            eingabe[m] = eingabe[m +1]                         ' eins nach links
+                            if eingabe[m]=9 then
+                               con(46)
+                            else
+                                acon(eingabe[m])                               ' rechte Zeichen neu ausdrucken
+                            end if
+                            inc(m)
+                      wend
+                      eingabe[n]=0                                             ' neue Endemarke setzen
+                      con(bchar)                                               ' das "überstehende Zeichen" überschreiben
+                      TFT_cursor_mode=0
+                      VT100_load_pos                                           ' Cursorposition VT100 wieder herstellen
                    end if
-                   m = zeiger  dec(n)                                          ' Eingabelänge eins kürzer
-                   VT100_save_pos                                              ' Cursorposition VT100 merken
-                   TFT_cursor_mode=1
-                   while m < n                                                 ' alle rechten Zeichen
-                         eingabe[m] = eingabe[m +1]                            ' eins nach links
-                         if eingabe[m]=9 then
-                            con(46)
-                         else
-                             acon(eingabe[m])                                  ' rechte Zeichen neu ausdrucken
-                         end if
-                         inc(m)
-                   wend
-                   eingabe[n]=0                                                ' neue Endemarke setzen
-                   con(bchar)                                                  ' das "überstehende Zeichen" überschreiben
-                   TFT_cursor_mode=0
-                   VT100_load_pos                                              ' Cursorposition VT100 wieder herstellen
                 end if
              end if
              if svar=8 then                                                    ' Rückschritt (löschen links)
@@ -12672,7 +12639,7 @@ while true
               end if
               if ctrlflag=5 then
                  if svar=126 then                                              ' Taste 'Ende'
-                    set_konsole_color(tfarbe,0,0)                               ' wieder aktuelle Zeichenfarbe
+                    set_konsole_color(tfarbe,0,0)                              ' wieder aktuelle Zeichenfarbe
                     TFT_cursor_mode=1
                     while zeiger < n                                           ' Ende noch nicht erreicht?            Cursor unten/'Ende'
                           if eingabe[zeiger]=9 then                            ' Tabulator?
@@ -13306,12 +13273,7 @@ select case test
                   end select
              case "S"   token = 24   increment = 3    ext_flag = 2             ' insert
              case "s"   token = 24   increment = 6    ext_flag = 2             ' insert
-             case "t"
-                  if test3 = "r" then
-                     token = 234                                               ' intrpt
-                  else
-                      token = 255    increment = 3                             ' int
-                  end if             
+             case "t"   token = 255  increment = 3                             ' int
              case else
                       token = 180    increment = 2                             ' in
            end select
@@ -13564,7 +13526,7 @@ select case test
                     select case test3
                       case "t"  token=21      increment=7       ext_flag=1     ' restore
                       case "e"  token=26      increment=5       ext_flag=1     ' reset
-                                if set_get_cfg_flag=0 then set_get_cfg_flag = 1 end if
+                                if set_get_cfg_flag=0 then set_get_cfg_flag = 1 end if    '1
                       case "u"
                            select case test4
                              case "l"
@@ -13628,7 +13590,7 @@ select case test
                #endif
                case "t"                                                        ' set
                     token = 25                                  ext_flag = 1
-                    if set_get_cfg_flag = 0 then set_get_cfg_flag = 1 end if   ' wenn flag anderen Wert hat (z.B. 3) dann nicht ändern
+                    if set_get_cfg_flag = 0 then set_get_cfg_flag = 1 end if   ' wenn flag anderen Wert hat (z.B. 3) dann nicht ändern     '1
              end select
         case "i"
              select case test2
@@ -14064,10 +14026,14 @@ if calc_flag = 0 then
    end if
    case 173,155,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,156,157,158,159,160,164,165,166,167,168,169,170,171,172,174   'Instruktion?
    if (kword=0) and (set_get_cfg_flag=0) and (on_flag=0) then  p02  else kword=0  key_flag=1 end if  ' keine instruktionsposition? dann fehler - sonst instruktionspos. aus
-   case 99,100,101,161,191,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255            ' Funktion?
-   if set_get_cfg_flag < 3  then                                               ' config_flag?  dann Funktionsflag ausser Betrieb setzen
-      fn_flag = 1                                                              ' dann Funktionsflag setzen
+   case 99,100,101,161,191,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254               ' Funktion?
+   fn_flag = 1
+   if set_get_cfg_flag=3 then                                                  ' config_flag?  dann Funktionsflag ausser Betrieb setzen
+      fn_flag = 0                                                              ' dann Funktionsflag setzen
    end if
+   case 255                                                                    ' Funktion int
+        fn_flag = 1
+        if (set_get_cfg_flag=1) or (set_get_cfg_flag=3) then  fn_flag = 0 end if  ' abschalten bei set_/config_flag
    case 126,162,175,176,177,179,192   if set_get_cfg_flag < 3  then  sfn_flag = 1  end if  ' Stringfunktionen
    case else   if kword = 1 then p02  end if
    end select
@@ -14774,8 +14740,10 @@ dim mstring as string[32]  volatile
                 resultat = extended(text_split)                                ' Array-Text gesplittet=1, am Stück=0
       case 205
                 resultat = extended(text_laenge)                               ' Text-Array T() Text-Länge
+      #ifndef 411 then
       case 206
                 resultat = extended(longword(@MX_Switch[0]))                   ' Adresse des Konfigurations-Bytes für MX-Decodergrösse  64 Bytes=0   128 Bytes=255
+      #endif
       case 207
                 resultat = extended(MX_page)                                   ' MX-Decodergrösse
       case 208
@@ -15165,16 +15133,11 @@ dim wresult as word volatile
           case 206  if (xvalue>100.0) or (xvalue<0.0) then  p13 exit end if
                     tr_modulator=g_modulator   tremolo=xvalue/100.0            ' Tremolo
           case 210  if sound_init=1 then  p19  swtnl("Sound active") exit end if  ' dac
-                    DAC1_Init(_DAC_CH1_ENABLE)
-                    DAC1_Init(_DAC_CH2_ENABLE)
-                    DAC_CR.0=1    DAC_CR.16=1                                  ' Analog buffer aktivieren
-                    DAC_CR.1=1    DAC_CR.17=1                                  '           "
-                    DAC_CR.2=0    DAC_CR.18=0                                  '           "
                     if wresult<4096  then  dac = wresult else  dac=4095  end if
                     DAC_DHR12R1 = dac   DAC_DHR12R2 = dac                      ' rechtsbündig
-          case 216  if (word(xvalue) + attack) > 100  then  p13  swtnl("attack + decay > 100%, attack: ")  spr(attack) scon("%") exit end if  ' Decay
-                    if xvalue>100.0 then  xvalue=98.0  end if
-                    if xvalue<2.0   then  xvalue=2.0   end if
+          case 216  if (word(xvalue) + attack) > 100  then  p13  swtnl("attack + decay > 100%, attack: ")  spr(attack)  scon("%") exit end if  ' Decay
+                    if xvalue>100.0 then  xvalue=98.0 end if
+                    if xvalue<2.0   then  xvalue=2.0  end if
                     decay_factor = 1.0/pow(1000.0, 1.0/(note_speed*xvalue/100.0))
                     decay = word(xvalue)
           case 221  if (xvalue<1) or (xvalue>360) then  p13 exit end if        ' Tempo
@@ -15451,19 +15414,7 @@ end sub
 
 sub procedure TFT_CLS(dim modus as word)                                       ' TFT-LCD löschen
     if TFT_started=0 then  exit end if
-    #ifdef 407ZG then
-    if TFT_type>TFT_SPI_MAX then
-       Parallel_Scroll_Undone
-    end if
-    #endif
-    #ifdef VG then
-    if TFT_type>TFT_SPI_MAX then
-       Parallel_Scroll_Undone
-    end if
-    #endif
-    if (TFT_type=6) and (testbit(RTC_BKP5R,22)=1) then
-       SPI_Scroll_Undone
-    end if
+    TFT_Scroll_Undone
     #ifdef 407ZG then
     if osk_started=0 then
        TFT_Fill_Screen(tft_backcol)
@@ -15481,10 +15432,10 @@ sub procedure TFT_CLS(dim modus as word)                                       '
     #endif
     #ifdef VG then
     if osk_started=0 then
-       TFT_Fill_Screen(tft_backcol)
+       TFT_Fill_Screen(tft_print_backcol)
     else
         if osk_invisible then
-           TFT_Fill_Screen(tft_backcol)
+           TFT_Fill_Screen(tft_print_backcol)
         else
             TFT_Set_Pen(0, 1)
             TFT_Set_Brush(1, 0, 0, 0, 0, 0)
@@ -15495,16 +15446,16 @@ sub procedure TFT_CLS(dim modus as word)                                       '
     end if
     #endif
     #ifdef 407mini then
-    TFT_Fill_Screen(tft_backcol)
+    TFT_Fill_Screen(tft_print_backcol)
     #endif
     #ifdef WeAct then
-    TFT_Fill_Screen(tft_backcol)
+    TFT_Fill_Screen(tft_print_backcol)
     #endif
     #ifdef PyBoard then
-    TFT_Fill_Screen(tft_backcol)
+    TFT_Fill_Screen(tft_print_backcol)
     #endif
     #ifdef 411 then
-    TFT_Fill_Screen(tft_backcol)
+    TFT_Fill_Screen(tft_print_backcol)
     #endif
     TFT_zeile=0        TFT_spalte=0
     TFT_scroll_Cnt=1   TFT_SCM=0   TFT_SCM_MAX=0   TFT_NL_Cnt=0
@@ -15514,7 +15465,7 @@ sub procedure TFT_CLS(dim modus as word)                                       '
 end sub
 
 sub procedure TFT_Cls9
-    TFT_Backcol=0
+    TFT_print_Backcol=0
     if use_palette then
        TFT_color=9
        TFT_print_Color = vt100_palette[7]
@@ -15540,11 +15491,11 @@ dim cl, anz as word volatile
               if anz=0 then  TFT_CLS(0) exit end if
               cl = longword(par[0])
               if use_palette then  if cl>63 then  p13 exit end if   end if
-              TFT_Backcol = word(cl)
+              TFT_print_Backcol = word(cl)
               if anz>1 then  
                  cl=longword(par[1])
                  if use_palette then  if cl>63 then  p13 exit end if   end if
-                 TFT_color=word(cl)
+                 TFT_print_color=word(cl)
               end if
               TFT_CLS(0)
            else
@@ -15561,7 +15512,7 @@ dim cl, anz as word volatile
                VT100_console_cls
            end if
     end select
-    hfarb = TFT_Backcol
+    hfarb = TFT_print_Backcol
     if pmode=0 then
        perror=255
     end if
@@ -18948,9 +18899,6 @@ dim   play_buffer                                          as byte[buffer_size] 
     if databits<>16 then  p13  swtnl("only 16Bits are supported")  exit end if
     if (sample_rate<11025) or (sample_rate>48000) then  p13  swtnl("sample rate not supported")  result=SD_Close_Handle(handle) exit end if
     memset(@play_buffer,0,buffer_size)   play_base=@play_buffer[0]
-    GPIO_Analog_Input(@GPIOA_BASE, _GPIO_PINMASK_4)                            ' Analogausgang 1  zuerst als Eingang
-    GPIO_Analog_Input(@GPIOA_BASE, _GPIO_PINMASK_5)                            ' Analogausgang 2  zuerst als Eingang
-    set_dacs                                                                   ' DACs einschalten
     wave_counter=0   all_interrupts_inactiv   play_record=0
     if midi_channel=0 then
        if faktor then
@@ -19144,7 +19092,6 @@ dim   play_buffer                                          as byte[buffer_size] 
     memset(@play_buffer,0,buffer_size)
     delay20
     NVIC_IntDisable(IVT_INT_TIM8_BRK_TIM12)
-    reset_dacs
     spi2_speed(TFT_SPI_Speed)
     int2_off   ferror=FAT32_Close(handle)   int2_on
     int2_off   ferror=FAT32_GetError        int2_on                            ' evtl. FAT32-Fehler löschen
@@ -19302,7 +19249,7 @@ sub procedure instr_dds
        CEN_TIM13_CR1_bit=0                                                     ' DDS Timer off
        NVIC_SetIntPriority(IVT_INT_TIM3,36)                                    ' SystemTimer normale Priority
        if audio_on then
-          reset_dacs  audio_on=0                                               ' DDS -> Modulators
+          audio_on=0                                                           ' DDS -> Modulators
        end if
        g_modulator=tr_modulator                                                ' reset Tremolo-Modulator
        TIM4_ARR = vb_modulator                                                 ' reset Vibrato-Modulator
@@ -19311,7 +19258,6 @@ sub procedure instr_dds
     if para[0]<5 then                                                          ' normaler DDS
        if CEN_TIM13_CR1_bit = 0 then  phase_offset1=0  phase_offset2=0  audio_on=0 end if
        if (par[1]<0.09) or (par[1]>100000.0) then  p13  swtnl("frequency??")  exit end if
-       null_line=2048
        if para[0]<3 then  fill_soundbuffer_w_sinus end if                      ' Sinus (dds 1 / dds 2)
        NVIC_IntDisable(IVT_INT_TIM4)                                           ' Wave Sound Generator off (disturbs DDS)
        NVIC_IntDisable(IVT_INT_TIM7)                                           ' ADSR off
@@ -19330,7 +19276,6 @@ sub procedure instr_dds
        if para[0]<5 then                                                   ' normaler (fast) DDS
           NVIC_SetIntPriority(IVT_INT_TIM3,86)                                 ' SystemTimer verringerte Priority
           InitTimer13(400000)                                                  ' high frequency
-          set_dacs
           audio_on=1                                                           ' DDS -> DAC
        else                                                                ' Tremolo/Vibrato (slow DDS)
            tr_modulator = g_modulator                                          ' Startwert (Mitte) Tremolo
@@ -20320,7 +20265,7 @@ sub procedure int_helper(dim int_nr as word)                                   '
     dim mcalcstack     as word         volatile
     dim mifstack       as word         volatile
     dim mselstack      as word         volatile
-    
+
     if onadres[int_nr]=0 then  p22  swtnl("Interrupt-Adress???") exit end if
     mgostack   = gostack
     mcalcstack = calcstack
@@ -21671,13 +21616,19 @@ sub procedure TFT_set_print_mode                                               '
         if TFT_Bits=24 then  p13  swtnl("Only Palette Colors with ILI9488") exit end if
     end if
     TFT_Color_Mode=1
+    #ifndef 411 then
     if small_font then
-       TFT_Set_Font(@Lucida_Console7x11_Regular, TFT_print_Color, FO_HORIZONTAL)  ' kleinste Schrift
+       printfontpointer=@Lucida_Console7x11_Regular                            ' kleinste Schrift
        TFT_Char_Hight=12   TFT_Char_With=7
     else
-        TFT_Set_Font(@Courier_New8x16_Regular, TFT_print_Color, FO_HORIZONTAL) ' kleine Schrift mit konstanter Breite
+        printfontpointer=@Courier_New8x16_Bold                                 ' kleine Schrift mit konstanter Breite
         TFT_Char_Hight=16   TFT_Char_With=9
     end if
+    #else
+    printfontpointer=@Courier_New8x16_Bold                                     ' kleine Schrift mit konstanter Breite
+    TFT_Char_Hight=16   TFT_Char_With=9
+    #endif
+    TFT_Set_Font(printfontpointer, TFT_print_Color, FO_HORIZONTAL)
 end sub
 
 sub procedure TFT_redirect_cls(dim portion as word)                            ' stellt auf TFT-Ausgabe um für lcd1, schaltet Portionierung ein
@@ -21685,14 +21636,14 @@ sub procedure TFT_redirect_cls(dim portion as word)                            '
     TFT_Color_Mode=1   text_escape_mode=0
     if lcd=1 then                                                              ' Umleitung mit lcd1 ?
        if portion then                                                         ' Ausgabe passt nicht auf Screen? dann Portionieren!
-          TFT_Backcol=0  TFT_cls(1)                                            ' Screen löschen, Druckposition
+          TFT_print_Backcol=0  TFT_cls(1)                                            ' Screen löschen, Druckposition
        end if
        TFT_set_print_mode
        uart_nr=TFT                                                             ' Umleitung auf TFT-LCD
     else
         if pipe then                                                           ' allgemeine Umleitung?
            uart_nr=pipe
-           if (uart_nr>6) and (uart_nr<32) then  TFT_Backcol=0  TFT_set_print_mode end if  ' TFT?
+           if (uart_nr>6) and (uart_nr<32) then  TFT_print_Backcol=0  TFT_set_print_mode end if  ' TFT?
         else
             set_uart_konsole                                                   ' keine Umleitung! -> Konsole
         end if
@@ -23195,7 +23146,9 @@ sub procedure palette_on                                                       '
     #ifndef 407mini then
       #ifndef WeAct then
         #ifndef PyBoard then
+          #ifndef 411 then
     if osk_started then exit end if
+          #endif
         #endif
       #endif
     #endif
@@ -23277,8 +23230,9 @@ end sub
 
 sub procedure instr_set_ohne_raute                                             ' Anweisung set  2-Byte!
 const on_token=168
-      off_token=120
-      set_mode=1
+const off_token=120
+const glz=182
+const set_mode=1
 dim   n, m, output, paras as word volatile
 #ifdef 407mini then
 dim   gpo as word volatile                                                     ' Hilfsvariable für Port F&G vorhanden
@@ -23293,7 +23247,7 @@ dim   gpo as word volatile                                                     '
       case 129                                                                 ' Instruction Extender
            select case progline[3]
              case 16                                                           ' GPS
-                  if progline[4]<>182 then  p03 exit end if                    ' Gleichheitszeichen fehlt
+                  if progline[4]<>glz then  p03 exit end if                    ' Gleichheitszeichen fehlt
                   if progline[5]= 168 then                                     '     =on
                      if gps_on=1 then  exit end if                             ' GPS läuft bereits
                      #ifndef 411 then
@@ -23321,7 +23275,7 @@ dim   gpo as word volatile                                                     '
                   end if
            end select
       case 136                                                                 ' input (Konsolenanschluss)
-           if progline[3]<>182      then  p03 exit end if                      ' Gleichheitszeichen fehlt
+           if progline[3]<>glz      then  p03 exit end if                      ' Gleichheitszeichen fehlt
            m = konsole_uart
            n = word(calculate_exp(4))
            if interface_error(n)=19 then  p19 exit end if
@@ -23333,7 +23287,7 @@ dim   gpo as word volatile                                                     '
            #endif
       case 137                                                                 ' lcd
            if progline[3]=201 then                                             ' color
-              if progline[4]<>182 then  p03  exit end if                       ' Gleichheitszeichen fehlt
+              if progline[4]<>glz then  p03  exit end if                       ' Gleichheitszeichen fehlt
               if progline[5] =120 then                                         ' Palette aus
                  if TFT_Bits =24  then  p19  swtnl("ILI9488 needs Color Palette") exit end if
                  palette_off
@@ -23353,7 +23307,7 @@ dim   gpo as word volatile                                                     '
                p02  swtnl("color??") exit
            end if
       case 143                                                                 ' print
-           if progline[4]<>182 then  p03 exit end if                           ' Gleichheitszeichen fehlt
+           if progline[4]<>glz then  p03 exit end if                           ' Gleichheitszeichen fehlt
            select case progline[3]
              case 201                                                          ' color
                   n = word(calculate_exp(5))
@@ -23533,7 +23487,7 @@ dim   gpo as word volatile                                                     '
                  end if
               end if
            end if
-      case 234                                                                 ' intrpt
+      case 255                                                                 ' int
            if progline[3]=off_token then  all_interrupts_inactiv  end if       ' Interrupts aus
            if progline[3]=on_token  then  all_on_interrupts_again end if       ' Interrupts ein
       case else p13  swtnl(uparam)  spr(progline[2])                           ' Fehler: Parameter
@@ -24181,7 +24135,7 @@ dim   n, m, output as word volatile
                      end if
            case 136  konsole_uart=standart_konsole                             ' input
            case 163  DBP_ON  RCC_BDCR.16=1  DBP_OFF  SystemReset()             ' clock
-           case 234  if int_marker then  exit end if                           ' intrpt
+           case 255  if int_marker then  exit end if                           ' intrpt
                      #ifndef 411 then
                      sound_off  
                      #endif
@@ -25004,6 +24958,7 @@ end sub
 sub procedure draw_keypad()
 dim key_z, key_s, key_x, button_white, button_blue, button_red, button_yellow, button_backgr as word volatile
 
+    TFT_Scroll_Undone
     if use_palette then
        button_red = 2
        button_blue = 6
@@ -25945,19 +25900,7 @@ dim image_buffer                                                as byte[4096] vo
       case 7,8,9   TFT_serial=0
       case else    TFT_serial=1
     end select
-    #ifdef 407ZG then
-    if TFT_type >TFT_SPI_MAX then
-       Parallel_Scroll_Undone
-    end if
-    #endif
-    #ifdef VG then
-    if TFT_type >TFT_SPI_MAX then
-       Parallel_Scroll_Undone
-    end if
-    #endif
-    if TFT_Type=6 then
-       SPI_Scroll_Undone
-    end if
+    TFT_Scroll_Undone
     for y=0 to draw_h
         int2_off   IWDG_KR=0xAAAA
         result=FAT32_Seek(handle, (x_shift*colorbytes) + offset + ((i_hight -y -y_shift)*((colorbytes*i_with)+filler)))
@@ -26314,6 +26257,7 @@ dim x    as word    volatile
     smpl as word    volatile
     diff as float   volatile
     
+    TFT_Scroll_Undone
     if numbr=0  then                                                                       ' 1.Graph?
        if use_palette then  TFT_Set_Pen(0, 2)  else  TFT_Set_Pen(cl_palette[0], 2) end if  ' schwarzes Rechteck
        TFT_Set_Brush(1, 0, 0, 0, 0, 0)
@@ -27257,8 +27201,8 @@ dim h as byte volatile
     if uart_nr=NULL then  clear_error exit end if                              ' Listing auf TFT-LCD wurde mit ctrl+c abgebrochen, keine Fehlermeldung nötig
     TFT_Umbruch=1                                                              ' Meldungen über mehrere Zeilen ermöglichen
     if is_konsole_on_TFT then
-       prg_TFT_Backcol=TFT_Backcol  prg_TFT_color=TFT_color                    ' TFT-Farben des Programms merken
-       if use_palette then  TFT_Backcol=0  TFT_color=9 else  TFT_Backcol=cl_palette[0]  TFT_color=cl_palette[9] end if  ' Konsole-TFT-Farben einstellen
+       prg_TFT_Backcol=TFT_print_Backcol  prg_TFT_color=TFT_print_color                    ' TFT-Farben des Programms merken
+       if use_palette then  TFT_print_Backcol=0  TFT_print_color=9 else  TFT_print_Backcol=cl_palette[0]  TFT_print_color=cl_palette[9] end if  ' Konsole-TFT-Farben einstellen
     end if
     if hiliting then
        set_konsole_color(6,0,0)                                                ' Systemfarbe
@@ -27903,6 +27847,7 @@ sub procedure all_on_interrupts_again                                          '
     end if
     if onadres[9] then                                                         ' on milli1?
        milli_int1=1
+       NVIC_IntEnable(IVT_INT_TIM1_TRG_COM_TIM11)
     end if
     if onadres[10] then                                                        ' on com2?
        onbuf2=1
@@ -27912,12 +27857,15 @@ sub procedure all_on_interrupts_again                                          '
     end if
     if onadres[12] then                                                        ' on milli2?
        milli_int2=1
+       NVIC_IntEnable(IVT_INT_TIM1_TRG_COM_TIM11)
     end if
     if onadres[13] then                                                        ' on milli3?
        milli_int3=1
+       NVIC_IntEnable(IVT_INT_TIM1_TRG_COM_TIM11)
     end if
     if onadres[24] then                                                        ' on milli4?
        milli_int4=1
+       NVIC_IntEnable(IVT_INT_TIM1_TRG_COM_TIM11)
     end if
     if onadres[15] then                                                        ' on touch?
        setbit(EXTI_IMR,15)                                                     ' Touch an
@@ -27973,9 +27921,10 @@ dim progcounter as ^char volatile
        end if
     else                                                                       ' im Direktmode - Programm fortsetzen
         contflag_value=0
+        'prn(contflag)   prn(contadres)   prn(progend)
         if (contflag=1) and (contadres < (progend -2)) then                    ' continue erlaubt?
            if is_konsole_on_TFT then
-              TFT_Backcol=prg_TFT_Backcol  TFT_color=prg_TFT_color             ' TFT-Farben des Programms wieder herstellen
+              TFT_print_Backcol=prg_TFT_Backcol  TFT_print_color=prg_TFT_color             ' TFT-Farben des Programms wieder herstellen
            end if
            gostack     = mgostack                                              ' stack wieder herstellen
            ifstack     = mifstack
@@ -28221,6 +28170,7 @@ sub procedure all_interrupts_inactiv
     onbuf9     =0                                                              ' on buf9 aus
     onerr      =0                                                              ' on error aus
     timerint   =0                                                              ' on time aus
+    NVIC_IntDisable(IVT_INT_TIM1_TRG_COM_TIM11)
     milli_int1 =0                                                              ' on milli1 aus
     milli_int2 =0                                                              ' on milli2 aus
     milli_int3 =0                                                              ' on milli3 aus
@@ -28275,6 +28225,8 @@ sub procedure leave_prog
        ifstack=0
        selstack=0
        loopcounter=0
+       set_basic_colors
+       TFT_Set_Print_Mode
        #ifdef 407ZG then
        if osk_started then                                                     ' invisible
           osk_invisible=0
