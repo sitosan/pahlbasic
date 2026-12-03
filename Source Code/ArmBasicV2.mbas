@@ -13,11 +13,11 @@ program ArmBasicV2
 '#define 429IG                                                                  ' alternativ
 '
 '#define 407mini                                                                ' alternativ
-'#define 405RG                                                                  ' alternativ
+#define 405RG                                                                  ' alternativ
 '#define VG   ' for the 407mini-Board but with 405RG-Software                   ' zusätzlich zu 405RG (405er Firmware auf F407VG)
-'#define PyBoard                                                                ' zusätzlich zu 405RG (405er Firmware auf PyBoard)
+#define PyBoard                                                                ' zusätzlich zu 405RG (405er Firmware auf PyBoard)
 '#define WeAct                                                                  ' zusätzlich zu 405RG (405er Firmware auf WeAct Studio Board)
-#define 411                                                                    ' alternativ
+'#define 411                                                                    ' alternativ
 '#define 401                                                                    ' zusätzlich zu 411   (411er Firmware auf F401)
 '#define debug                                                                  ' zusätzlich
 '======================================
@@ -232,7 +232,7 @@ const
   colormax_min1 = colormax -1
   TFT_SPI_MAX   = 6                                                            ' ser. TFT-Type 1,2,3,4,5,6
   TFT_PAR_MAX   = 9                                                            ' par. TFT-Typen 7,8 (9 ist Arduino)
-  voicemax      = 16                                                            ' max. Anzahl DDS-Generator-Stimmen
+  voicemax      = 20                                                           ' max. Anzahl DDS-Generator-Stimmen
   voicemax_min1 = voicemax -1
   filemax       = 11                                                           ' max. Anzahl geöffneter Dateien auf dem Flash-Chip
   in_build      = 18                                                           ' Anzahl eingebauter Funktionen
@@ -1384,6 +1384,7 @@ DIM
     arr4_min       as longword                                                 ' Timer4 minimaler Autoreload-Wert
     voice4         as word                                                     ' Stimme für Timer4-Interrupt
     voice7         as word                                                     ' Stimme für Timer7-Interrupt
+    next_voice     as word                                                     ' nächste freie Stimme
     samplel        as integer                                                  ' Summen-Sample links   (addiert die Voices)
     play_l         as word 'at samplel                                         ' Sample links Wave
     sampler        as integer                                                  ' Summen-Sample rechts  (addiert die Voices)
@@ -1844,7 +1845,7 @@ sub procedure KeyBoard_Decode(dim pbuf as ^byte)  forward
 sub function  get_one_ser4_byte()  as byte  forward
 sub procedure checkusb  forward
 sub function  fmod(dim anz, factor1, factor2, factor3 as word, dim phaseshift1, phaseshift2, phaseshift3 as float) as word  forward
-sub procedure stop_all_voices  forward
+sub procedure stop_all_voices(dim hard as word)  forward
 sub procedure clear_usb_buffer  forward
 sub function  dword(dim buf_pointer as ^byte) as longword  forward
 sub function  wword(dim buf_pointer as ^byte) as word  forward
@@ -3658,6 +3659,8 @@ sub procedure Timer4_interrupt() iv IVT_INT_TIM4 ics ICS_AUTO                  '
     sound_phase[10]=sound_phase[10] + sound_offset[10]
     sound_phase[12]=sound_phase[12] + sound_offset[12]
     sound_phase[14]=sound_phase[14] + sound_offset[14]
+    sound_phase[16]=sound_phase[16] + sound_offset[16]
+    sound_phase[18]=sound_phase[18] + sound_offset[18]
     sound_phase[1]=sound_phase[1] + sound_offset[1]                            ' rechts
     sound_phase[3]=sound_phase[3] + sound_offset[3]
     sound_phase[5]=sound_phase[5] + sound_offset[5]
@@ -3666,8 +3669,10 @@ sub procedure Timer4_interrupt() iv IVT_INT_TIM4 ics ICS_AUTO                  '
     sound_phase[11]=sound_phase[11] + sound_offset[11]
     sound_phase[13]=sound_phase[13] + sound_offset[13]
     sound_phase[15]=sound_phase[15] + sound_offset[15]
-    samplel = (soundbuffer[sound_phase[0] >> 22] * v_modulator[0]) + (soundbuffer[sound_phase[2] >> 22] * v_modulator[2]) + (soundbuffer[sound_phase[4] >> 22] * v_modulator[4]) + (soundbuffer[sound_phase[6] >> 22] * v_modulator[6]) + (soundbuffer[sound_phase[8] >> 22] * v_modulator[8]) + (soundbuffer[sound_phase[10] >> 22] * v_modulator[10]) + (soundbuffer[sound_phase[12] >> 22] * v_modulator[12]) + (soundbuffer[sound_phase[14] >> 22] * v_modulator[14])
-    sampler = (soundbuffer[sound_phase[1] >> 22] * v_modulator[1]) + (soundbuffer[sound_phase[3] >> 22] * v_modulator[3]) + (soundbuffer[sound_phase[5] >> 22] * v_modulator[5]) + (soundbuffer[sound_phase[7] >> 22] * v_modulator[7]) + (soundbuffer[sound_phase[9] >> 22] * v_modulator[9]) + (soundbuffer[sound_phase[11] >> 22] * v_modulator[11]) + (soundbuffer[sound_phase[13] >> 22] * v_modulator[13]) + (soundbuffer[sound_phase[15] >> 22] * v_modulator[15])
+    sound_phase[17]=sound_phase[17] + sound_offset[17]
+    sound_phase[19]=sound_phase[19] + sound_offset[19]
+    samplel = (soundbuffer[sound_phase[0] >> 22] * v_modulator[0]) + (soundbuffer[sound_phase[2] >> 22] * v_modulator[2]) + (soundbuffer[sound_phase[4] >> 22] * v_modulator[4]) + (soundbuffer[sound_phase[6] >> 22] * v_modulator[6]) + (soundbuffer[sound_phase[8] >> 22] * v_modulator[8]) + (soundbuffer[sound_phase[10] >> 22] * v_modulator[10]) + (soundbuffer[sound_phase[12] >> 22] * v_modulator[12]) + (soundbuffer[sound_phase[14] >> 22] * v_modulator[14]) + (soundbuffer[sound_phase[16] >> 22] * v_modulator[16]) + (soundbuffer[sound_phase[18] >> 22] * v_modulator[18])
+    sampler = (soundbuffer[sound_phase[1] >> 22] * v_modulator[1]) + (soundbuffer[sound_phase[3] >> 22] * v_modulator[3]) + (soundbuffer[sound_phase[5] >> 22] * v_modulator[5]) + (soundbuffer[sound_phase[7] >> 22] * v_modulator[7]) + (soundbuffer[sound_phase[9] >> 22] * v_modulator[9]) + (soundbuffer[sound_phase[11] >> 22] * v_modulator[11]) + (soundbuffer[sound_phase[13] >> 22] * v_modulator[13]) + (soundbuffer[sound_phase[15] >> 22] * v_modulator[15]) + (soundbuffer[sound_phase[17] >> 22] * v_modulator[17]) + (soundbuffer[sound_phase[19] >> 22] * v_modulator[19])
     DAC_DHR12R1 = integer(samplel * g_modulator) + 2048  'null_line
     DAC_DHR12R2 = Integer(sampler * g_modulator) + 2048   'null_line
 end sub
@@ -10292,6 +10297,17 @@ dim n as longword volatile
     next n
 end sub
 
+sub procedure clear_adsr
+dim n as word volatile
+
+    for n=0 to voicemax_min1
+        phase[n]=4
+        note_time[n]=0
+        note_counter[n]=1000000
+        note[n]=0
+    next n
+end sub
+
 sub procedure fill_soundbuffer_w_sinus
 dim n as longword volatile
 
@@ -10328,7 +10344,7 @@ end sub
 sub procedure init_sound
     if sound_init=0 then
        NVIC_IntDisable(IVT_INT_TIM8_UP_TIM13)  CEN_TIM13_CR1_bit=0             ' dds off
-       stop_all_voices
+       stop_all_voices(1)
        clear_midi_modulator
        clear_midi_volume
        clear_soundbuffer
@@ -10338,6 +10354,7 @@ sub procedure init_sound
        vibrato=0
        tremolo=0
        kill_nbr=0
+       next_voice=0
        InitTimer7_for_ADSR
        NVIC_SetIntPriority(IVT_INT_TIM3,86)                                    ' SystemTimer verringerte Priority
        sound_init=1
@@ -10346,7 +10363,7 @@ end sub
 
 sub procedure sound_off
     if sound_init then
-       stop_all_voices
+       stop_all_voices(1)
        NVIC_IntDisable(IVT_INT_TIM4)                                           ' Sound off
        NVIC_IntDisable(IVT_INT_TIM7)                                           ' ADSR off
        RCC_APB1ENR.TIM4EN=0
@@ -18316,18 +18333,19 @@ dim   midi_buffer                             as  byte[Bufferlen] volatile
            start_MIDI_sound
            sustain_level=0.9
            fmod(5,2,4,5,200,200,0)
-           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))  release=1500
+           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))  'release=1500
            tempo=240  inittimer7_for_ADSR
         end if
         if (midi_device=DDS2) then
            start_MIDI_sound
            sustain_level=0.67
            fmod(4,5,1,1,150,0,0)
-           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))  release=1500
+           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))  'release=1500
            tempo=240  inittimer7_for_ADSR
         end if
         clear_midi_volume
-        g_modulator = 0.2   tr_modulator=g_modulator
+        if g_modulator>0.1 then  g_modulator = 0.1 end if
+        tr_modulator=g_modulator
     end if
     no_write=0       Klang=0
     if modus>7 then  no_write=1  modus=modus-8 end if
@@ -18352,7 +18370,7 @@ dim   midi_buffer                             as  byte[Bufferlen] volatile
              if k>hyst then                                                    ' 3/4 Schwelle
                 MIDI_pointer=MIDI_pointer+k                                    '
                 MTrk_lang=file_size -MIDI_pointer -midi_start                  ' Restlaenge
-                ferror=FAT32_Seek(handle, MIDI_pointer +midi_start)            ' Nachladeposition setzen
+                ferror=FAT32_Seek(handle, MIDI_pointer +midi_start)            ' Nachlade-Position setzen
                 if MTrk_lang >= bufferlen then                                 ' Restlänge länger als Puffer?
                    ferror=FAT32_Read(handle, Bufferadr, bufferlen)             ' Puffer voll laden
                 else                                                           ' nein
@@ -18366,29 +18384,30 @@ dim   midi_buffer                             as  byte[Bufferlen] volatile
                   case  3   break
                   case "0"  midi_quadrat=0                    mvar=0           ' linear
                   case "1"  midi_quadrat=1                    mvar=0           ' quadratisch
-                  case "b"  beat_off=not beat_off             mvar=0           ' Kanal10 on/off
-                            if beat_off=0 then  con("-") else  con("+") end if
+                  case "b"  beat_off=0         con("+")       mvar=0           ' Kanal10 on
+                  case "c"  beat_off=1         con("-")       mvar=0           ' Kanal10 off
                   case "k"                                    mvar=0
                             if midi_device=DDS2 then
                                inc(Klang)  if Klang=4 then  Klang=0 end if
                                select case Klang
                                  case 0    fmod(4,5,1,1,150,0,0)
-                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))  release=1500
+                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*15.0))   'release=1500
                                  case 1    fmod(6,5,3,4,130,100,70)
-                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed))       release=100
+                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed))        'release=100
                                  case 2    fmod(5,7,5,1,200,150,00)
-                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*5.0))   release=500
+                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*5.0))    'release=500
                                  case 3    call_par[0]=6.0  call_par[1]=5.0  call_par[4]=3.0  call_par[8]=2.0
                                            fourier
-                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*10.0))  release=1000
+                                           release_factor = 1.0/pow(1000.0, 1.0/(note_speed*10.0))   'release=1000
                                end select
                             end if
+                  case "l"  release_factor = 1.0/pow(1000.0, 1.0/(note_speed*5.0))   'release=500
                   case "e"  break                             mvar=0           ' beenden
                   case "+"  test=g_modulator  test=test*1.15  mvar=0           ' 15% lauter  Volume
                             if test<1.0 then
-                               g_modulator=test
+                               g_modulator=test  tr_modulator=g_modulator
                             else
-                                g_modulator=1.0
+                                g_modulator=1.0  tr_modulator=g_modulator
                             end if
                   case "-"  g_modulator=g_modulator*0.87                        mvar=0   ' 15% leiser  Volume
                   case "u"  if MIDI_offset <  13 then  inc(MIDI_offset) end if  mvar=0   ' Transpose up   1/2 Tone
@@ -18467,15 +18486,15 @@ dim   midi_buffer                             as  byte[Bufferlen] volatile
                                        if midi_device=SYNTH then
                                           uart(0x2F)
                                        else
-                                           stop_all_voices
+                                           stop_all_voices(0)
                                        end if
                                        break
                                     end if
                                     
                           case 0x51 inc(byte_pointer)                          ' ME51  set Tempo
-                                    if byte_pointer^ =0x03 then  inc(byte_pointer) end if
+                                    if byte_pointer^ <>0x03 then  ferror=99 end if
+                                    inc(byte_pointer)
                                     microsec_per_beat=get_24Bit_MIDI_Data(byte_pointer)
-                                    'midi_tempo=microsec_per_beat/1000.0/quater_per_min       ' Millisekunden
                                     midi_tempo=microsec_per_beat/quater_per_min               ' Mikrosekunden
                                     if midi_device=DDS2 then
                                        tempo=word(sfactor*400000.0/midi_tempo)   'InitTimer7_for_ADSR          '320000.0
@@ -18485,7 +18504,7 @@ dim   midi_buffer                             as  byte[Bufferlen] volatile
                                     midi_byte=byte_pointer^
                                     
                            case else
-                                uart(byte_pointer^)                            ' META ?
+                                if MIDI_device=synth then  uart(byte_pointer^) end if ' META ?
                                 inc(byte_pointer)
                                 n_bytes=byte_pointer^
                                 if MIDI_device=synth then
@@ -18514,7 +18533,7 @@ dim   midi_buffer                             as  byte[Bufferlen] volatile
     if midi_device=SYNTH then
        all_midi_off(0)                                                         ' Sende MIDI Ausklang Signal
     else
-        stop_all_voices                                                        ' Alle DDS-Stimmen stoppen
+        stop_all_voices(0)                                                     ' Alle DDS-Stimmen stoppen
     end if
     uart_nr=muart
     all_on_interrupts_again
@@ -18566,14 +18585,12 @@ dim   message, W1, W2            as byte  volatile
 end sub
 
 #ifndef 411 then                                                               ' kein Sound auf 411
-sub function next_free_voice as word                                           ' suche nächste freie Stimme    mode=0 oder 1
-dim ndelay as longword volatile
-
-    if midi_device=0 then  ndelay=release else  ndelay=0 end if
+sub function next_free_voice as word                                           ' suche nächste freie Stimme
     result=0
-    while result<voicemax
-          if note_counter[result] > (note_time[result]+ndelay) then exit end if    ' kill_nbr=0 exit end if     +release)
+    while true
+          if (phase[result]>2) and (note[result]=0) then exit end if           ' solange suchen, bis eine Stimme frei ist
           inc(result)
+          if result=voicemax then result=0 end if                              ' kann hängen bleiben, wenn mehr Spuren gespielt werden, als Stimmen vorhanden sind
     wend
 end sub
 
@@ -18584,24 +18601,28 @@ sub procedure stop_voice(dim voice_nbr as word)                                '
     sound_offset[voice_nbr]=0        phase[voice_nbr]=4
 end sub
 
-sub procedure stop_all_voices                                                  ' forces all voices to stop immediately
+sub procedure voice_out(dim voice_nbr as word)                                 ' Stimme ausklingen (normal stop)
+    note_counter[voice_nbr] = word(note_speed)
+    note_time[voice_nbr] = word(note_speed)                                    ' Release Phase starten
+    note[voice_nbr]=0
+end sub
+
+sub procedure stop_all_voices(dim hard as word)                                ' forces all voices to stop immediately
 dim n as word volatile
 
     for n=0 to (voicemax_min1)
-        stop_voice(n)
+        if hard then
+           stop_voice(n)                                                       ' harter Stopp
+        else
+            voice_out(n)                                                       ' soft Stop
+        end if
     next n
     kill_nbr=0
 end sub
 
-sub procedure voice_out(dim voice_nbr as word)                                 ' Stimme ausklingen (normal stop)
-    note[voice_nbr]=0
-    note_time[voice_nbr] = word(note_speed)                                    ' Release Phase starten
-    note_counter[voice_nbr] = word(note_speed)
-end sub
-
 sub function stop_note(dim note_nr as word) as word                            ' Stoppe Note
     result=0
-    while result < voicemax                                                    ' Stimme suchen
+    while result<voicemax                                                      ' Stimme suchen
           if (note_nr = note[result]) then
              voice_out(result)                                                 ' Stimme ausklingen
              exit
@@ -18614,22 +18635,23 @@ sub procedure play_voice(dim note_nbr as word, dim voice_nbr as word, dim durati
 const faktor=two32/32768.0
 dim   MIDI_note as word volatile
 
+    note[voice_nbr]=note_nbr                                                   ' Noten-Eintrag in Liste
     MIDI_note=note_nbr+midi_offset
     if (MIDI_note>107) or (MIDI_note<12) then exit end if
-    note[voice_nbr] = note_nbr                                                 ' Noten-Eintrag in Liste
-    s_modulator[voice_nbr] = 0.001                                             ' Startwert für ADSR-Generator
+    s_modulator[voice_nbr]=0.001                                               ' Startwert für ADSR-Generator
     sound_offset[voice_nbr]=longword(note_frequency[MIDI_note]*faktor)         ' Frequenz der Note raussuchen
-    note_time[voice_nbr] = duration                                            ' Notendauer
+    note_time[voice_nbr]=duration                                              ' Notendauer
     note_counter[voice_nbr]=0                                                  ' Note starten
     phase[voice_nbr]=0                                                         ' ADSR starten
 end sub
 
-sub function play_note(dim note_nr, dura as longword, dim velo as float) as word   ' Spiele Note
-    result = next_free_voice                                                   ' nächste freie Stimme (älteste)        Dämpfer: release=0 ????
-    if result>voicemax_min1 then                                               ' keine frei?
-       result=kill_nbr                                                         ' dann die älteste
-       inc(kill_nbr)
-       if kill_nbr>voicemax_min1 then  kill_nbr=0 end if
+sub function play_note(dim note_nr, dura as longword, dim velo as float) as word ' Spiele Note
+    if phase[next_voice]<4 then                                                ' nächste Stimme frei?
+       result=next_voice                                                       ' als erstes, die Stimmen der Reihe nach füllen
+       inc(next_voice)
+       if next_voice=voicemax then  next_voice=0 end if
+    else                                                                       ' Stimme belegt
+       result=next_free_voice                                                  ' nächste freie Stimme suchen, es wird nicht mehr gekillt
     end if
     midi_modulator[result]=velo
     play_voice(note_nr, result, dura)
@@ -18644,7 +18666,7 @@ dim svar2 as byte volatile
          case 2
               if midi_key_flag<3 then
                  if (svar2=0) or (midi_key_flag=2) then                        ' 3-Byte Note Off
-                    if beat_off then if MIDI_kanal=9 then  midi_byte_nbr=0  midi_key_flag=0  midi_kanal=0 exit end if end if
+                    if beat_off then if MIDI_kanal=10 then  midi_byte_nbr=0  midi_key_flag=0  midi_kanal=0 exit end if end if
                     if chanel_count then
                        voice_out(midi_kanal)
                     else
@@ -18732,7 +18754,7 @@ dim voicenr  as word volatile
      end if
      midi_key_flag=0   midi_byte_nbr=0   midi_note=0   midi_kanal=0
      clear_buffer2
-     stop_all_voices
+     stop_all_voices(1)
      midi_on=1
      if adsr_on then
         do
@@ -23133,7 +23155,7 @@ dim n as word volatile
     attack_factor = pow(1000.0, 1.0/(note_speed*float(attack)/100.0))
     decay_factor = 1.0/pow(1000.0, 1.0/(note_speed*float(decay)/100.0))
     release_factor = 1.0/pow(1000.0, 1.0/(note_speed*float(release)/100.0))
-    stop_all_voices
+    stop_all_voices(1)
     g_modulator=0.3
 end sub
 #endif
