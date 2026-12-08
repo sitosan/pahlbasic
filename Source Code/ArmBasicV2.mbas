@@ -12,12 +12,12 @@ program ArmBasicV2
 '#define 407ZG                                                                  ' alternativ
 '#define 429IG                                                                  ' alternativ
 '
-'#define 407mini                                                                ' alternativ
+#define 407mini                                                                ' alternativ
 '#define 405RG                                                                  ' alternativ
 '#define VG   ' for the 407mini-Board but with 405RG-Software                   ' zusätzlich zu 405RG (405er Firmware auf F407VG)
 '#define PyBoard                                                                ' zusätzlich zu 405RG (405er Firmware auf PyBoard)
 '#define WeAct                                                                  ' zusätzlich zu 405RG (405er Firmware auf WeAct Studio Board)
-#define 411                                                                    ' alternativ
+'#define 411                                                                    ' alternativ
 '#define 401                                                                    ' zusätzlich zu 411   (411er Firmware auf F401)
 '#define debug                                                                  ' zusätzlich
 '======================================
@@ -25253,7 +25253,7 @@ sub function MX_check_character(dim extra as word, dim chars as byte) as word
       case 0    result=0xFFFF                                                  ' normal
       case 2    result=0xFFFF                                                  ' ctrl
       case 1,3,4,5                                                             ' shift, alt, altgr, fn
-                if ((chars>0) and (chars<13)) or ((chars>17) and (chars<29)) or (chars>31) then               ' Funktionstasten 1...12, Funktionen ab 18 sowie Zeichen
+                if ((chars>0) and (chars<13)) or ((chars>17) and (chars<>31)) then  ' Funktionstasten 1...12, Funktionen ab 18 sowie Zeichen
                    result=0xFFFF
                 else
                     result=0
@@ -25715,9 +25715,10 @@ dim test                as longword    volatile
                  inc(n)
            wend
            pstr[n]=0
-           int2_off  if FAT32_Read(uart_nr -21, @SD_Card_Buffer, 1) < 0 then  p19  int2_on  swtnl(sd_read_err)  spr(FAT32_GetError) exit end if
+           int2_off  
+           if FAT32_Read(uart_nr -21, @SD_Card_Buffer, 1) < 0 then  p19  int2_on  swtnl(sd_read_err)  spr(FAT32_GetError) exit end if
            int2_on
-           if SD_Card_Buffer[0] <>29 then  p19  swtnl(stringformat) exit end if  ' Separator-Zeichen?
+           if SD_Card_Buffer[0]<>29 then  p19  swtnl(stringformat) exit end if ' Separator-Zeichen?
       case 26                                                                  ' Textarray T()
            if text_laenge=0 then  p19  swtnl(notext) exit end if
            do
@@ -26215,11 +26216,11 @@ dim   text_buffer  as  byte[printsize]  volatile
                    end if
 
          case 1    if filetype<>TARfile then  p13  swtnl(wrong_file) end if
-                   int2_off  result=FAT32_Read(handle,Text_Array_Start,textmax)  int2_on    ' 1:1  nur Textarray gesplittet
-                   int2_off  result=FAT32_Read(handle,@text_laenge, 2)           int2_on
-                   int2_off  result=FAT32_Read(handle,@n,2)                      int2_on
-                   int2_off  result=FAT32_Read(handle,@n,2)                      int2_on
-                   int2_off  result=FAT32_Read(handle,@text_split,  2)           int2_on
+                   int2_off  result=FAT32_Read(handle,Text_Array_Start,textmax)  int2_on    ' 1:1  nur Textarray (un)gesplittet
+                   int2_off  result=FAT32_Read(handle,@text_laenge, 2)           int2_on    ' Textlänge
+                   int2_off  result=FAT32_Read(handle,@n,2)                      int2_on    ' Dummy  hier könnte Textpointer stehen
+                   int2_off  result=FAT32_Read(handle,@n,2)                      int2_on    ' Dummy  hier könnte Charpointer stehen
+                   int2_off  result=FAT32_Read(handle,@text_split,  2)           int2_on    ' Text (un)gesplittet
        end select
        result=SD_Close_Handle(handle)
        text_pointer=0  char_pointer=0
@@ -26732,8 +26733,8 @@ sub procedure set_date
 dim md, mm, mj as word volatile
 
     date_set_flag=0
-    if length(pstr) <> 10 then  p13 exit end if
-    if (pstr[2] <> ".") or (pstr[5] <> ".") then  p02 exit end if
+    if length(pstr) <> 10                   then  p13 exit end if              ' Fehler 13  Wert
+    if (pstr[2] <> ".") or (pstr[5] <> ".") then  p02 exit end if              ' Fehler 2   Syntax
     md = 10 * get_val_pstr(0) + get_val_pstr(1)
     if md>31 then  p13 exit end if
     days = md
@@ -28597,8 +28598,8 @@ while true                                                                     '
       clear_progline                                                           ' Anweisungspuffer leeren
       print_prompt(prompt_flag)                                                ' schreibe "> "
       backsign=32                                                              ' Space-Zeichen
-      noflags   inputstr(0)                                                    ' Konsolen-Eingabe aufrufen, alphanumerisch
-      repl_flag=0                                                              ' Repl aus
+      noflags   inputstr(0)                                                    ' Konsolen-Eingabe aufrufen, Progmode
+      repl_flag=0                                                              ' REPL aus
       tokenization(0)                                                          ' Eingabestring in tokens umwandeln
       store_line                                                               ' Programmzeile speichern oder
       execute_instr                                                            ' Anweisung ausführen
