@@ -12,10 +12,10 @@ program ArmBasicV2
 '#define 407ZG                                                                  ' alternativ
 '#define 429IG                                                                  ' alternativ
 '
-#define 407mini                                                                ' alternativ
-'#define 405RG                                                                  ' alternativ
+'#define 407mini                                                                ' alternativ
+#define 405RG                                                                  ' alternativ
 '#define VG   ' for the 407mini-Board but with 405RG-Software                   ' zusätzlich zu 405RG (405er Firmware auf F407VG)
-'#define PyBoard                                                                ' zusätzlich zu 405RG (405er Firmware auf PyBoard)
+#define PyBoard                                                                ' zusätzlich zu 405RG (405er Firmware auf PyBoard)
 '#define WeAct                                                                  ' zusätzlich zu 405RG (405er Firmware auf WeAct Studio Board)
 '#define 411                                                                    ' alternativ
 '#define 401                                                                    ' zusätzlich zu 411   (411er Firmware auf F401)
@@ -2379,7 +2379,7 @@ sub procedure HIDEventHandler(dim event as byte)  org  0x200
 end sub
 
 sub procedure esc_sequence(dim ctr_char as byte, dim iface as word)            ' Escape Sequence csi for Matrix-/USB-Keyboard
-    put_char_in_buffer(27,  iface)
+    put_char_in_buffer(27, iface)
     put_char_in_buffer(91, iface)
     put_char_in_buffer(ctr_char, iface)
     select case ctr_char
@@ -3250,7 +3250,7 @@ sub procedure RTC_Alarm() iv IVT_INT_RTC_Alarm ics ICS_AUTO                    '
 sub procedure RTC_Alarm() iv IVT_INT_EXTI17_RTC_ALARM ics ICS_AUTO             ' automatische Sommer-/Winterzeit-Umschaltung (RTC-ALARM A&B)
 #endif
     EXTI_PR.17 = 1   'OK
-    if testbit(RTC_BKP5R,15) = 0 then                                                   ' Automatik nicht aktiv !
+    if testbit(RTC_BKP5R,15) = 0 then                                          ' Automatik nicht aktiv !
        if ALRAF_Bit = 1 then                                                   ' Alarm A
           DBP_ON
           ALRAF_Bit = 0                                                        ' Alarm A aus
@@ -9992,7 +9992,7 @@ sub procedure set_sommer_winter_alarm                                          '
     '     Bit31->  10987654321098765432109876543210  <- Bit0
     RTC_ALRMBR  = %01000111000000100000000000000000                            ' Sonntags, 2 Uhr      auf Sommerzeit umschalten B
     SYSCFGEN_bit=1  setbit(EXTI_IMR,17)  setbit(EXTI_RTSR,17)                  ' RTC_Alarme sind an EXTI-Controller angeschlossen, Eingang 17
-    ALRBE_Bit   =1   ALRAE_Bit  =1   ALRBIE_Bit =1   ALRAIE_Bit  =1            ' RTC-Alarme aktivieren, Interrupts an
+    ALRBE_Bit   =1   ALRAE_Bit  =1   ALRBIE_Bit =1   ALRAIE_Bit  =1            ' RTC-Alarme aktivieren, Interrupts/Events ein
     setbit(RTC_BKP5R,15)                                                       ' abfragbar machen
     #ifndef 411 then
     NVIC_IntEnable(IVT_INT_RTC_Alarm)                                          ' Interrupt eintragen und starten
@@ -10789,9 +10789,10 @@ sub function get_one_konsole_byte as byte
       case 4      result = get_one_ser4_byte        com_zeiger = com4_zeiger   ' com4
       case 31     if com1_zeiger then                                          ' USB-Host + com1
                      result = get_one_byte          com_zeiger = com1_zeiger
-                  end if
-                  if usb_zeiger then
-                     result = get_one_usb_byte      com_zeiger = usb_zeiger
+                  else
+                      if usb_zeiger then
+                         result = get_one_usb_byte  com_zeiger = usb_zeiger
+                      end if
                   end if
       #endif
     end select
@@ -11612,7 +11613,7 @@ dim n, k as word volatile
                                                                                ' num = 1 numerisch
     result=0                                                                   ' num = 2 Strings
     while (progline[pos] > 0)                                                  ' num = 3 beides
-          n = whatvar_ID(pos, 0)                                                  ' num = 4 alles
+          n = whatvar_ID(pos, 0)                                               ' num = 4 alles
           if num<4 then
              if perror then  exit end if
              if num=2 then
@@ -11620,7 +11621,7 @@ dim n, k as word volatile
                    p24 exit
                 end if
              end if
-             if num=1 then    'testbit(num,1)=0 then
+             if num=1 then
                 if (n>8999) and (n<9201) then
                    p24 exit
                 end if
@@ -11638,13 +11639,13 @@ dim n, k as word volatile
     wend
 end sub
 
-sub function get_var_adr_list(dim pos as word) as word                         ' Variablenadressen-Liste holen (nicht die Parameter) (Position, Schalter)
+sub function get_var_adr_list(dim pos as word) as word                         ' Variablen-Adressen-Liste holen - nicht die Parameter (Position)
 dim n as word volatile
 
     result=0
     if progline[pos] = "}" then  exit end if
     while progline[pos] > 0
-          n = whatvar_adres(pos,1)    'prn(n)
+          n = whatvar_adres(pos,1)
           if l_resultat=0 then  p13  swtnl(wvariable) exit end if
           para[result]=0
           if n then
@@ -11658,7 +11659,7 @@ dim n as word volatile
              #endif
                  para[result]=2
              end if
-             par[result] = extended(l_resultat)   inc(result)   'prn(l_resultat)
+             par[result] = extended(l_resultat)   inc(result)
           end if
           if progline[n +1] = "," then
              pos = n +2
@@ -12402,7 +12403,7 @@ dim k, ctrlflag, rem_flag, einfg_flag, laenge, wait_counter, cursor_activ, nofla
     end if
 while true
     IWDG_KR=0xAAAA
-    if ctrlflag=0 then  all_on_interrupts_again end if
+    if ctrlflag=0 then  all_on_interrupts_again end if                         ' BASIC Interrupts während Escape-Sequenz abgeschaltet, jetzt wieder an
     if com_zeiger>0 then                                                       ' Zeichen empfangen?
        svar = get_one_konsole_byte                                             ' dann eins holen
        if ctrlflag=2 then                                                      ' 2-Schritt-Escape-Sequenz?
@@ -12766,7 +12767,7 @@ while true
                              end if
                              ctrlflag=0
                              continue
-                   case 67   if zeiger < n then                                ' Ende noch nicht erreicht?            Cursor rechts
+                   case 67   if zeiger<n then                                  ' Ende noch nicht erreicht?            Cursor rechts
                                 set_konsole_color(tfarbe,0,0)                  ' wieder aktuelle Zeichenfarbe
                                 TFT_cursor_mode=1                              '#######################################
                                 if eingabe[zeiger]=9 then                      ' Tabulator?
@@ -12804,9 +12805,9 @@ while true
     end if
     if is_konsole_on_TFT then                                                  ' Konsole mit TFT-LCD?
        TFT_cursor=1   TFT_reset_cursor
-       if n < laenge then                                                      ' Cursorwechsel bei TFT-Betrieb
+       if n<laenge then                                                        ' Cursorwechsel bei TFT-Betrieb
           TFT_reset_cursor
-          TFT_cursor_form = meinfueg
+          TFT_cursor_form=meinfueg
           TFT_set_cursor
        else
            TFT_reset_cursor
@@ -12818,31 +12819,31 @@ while true
        #ifndef 411 then
        if com_zeiger=0 then                                                    ' erst Pufferinhalt abarbeiten
           if (konsole_uart=6) or (konsole_uart>7) then                         ' Konsole mit USB-Keyboard?
-             if (konsole_uart=8) or (konsole_uart=30) then
+             if (konsole_uart=8) or (konsole_uart=30) then                     ' Matrix-Keyboard?
                 if key_released = key_pressed  then  key_repeat=0  com8_zeiger=0  key_released=0   end if   ' Taste losgelassen
-             else
+             else                                                              ' USB-Keyboard?
                  if key_released = key_pressed  then  key_repeat=0  usb_zeiger=0  key_released=0   end if   ' Taste losgelassen
              end if
              if key_repeat then                                                ' Repeat-Modus?
                 if (konsole_uart=8) or (konsole_uart=30) then  MX_interface=0 end if
                 if key_ctrl then
-                   if (konsole_uart=8) or (konsole_uart=30) then
+                   if (konsole_uart=8) or (konsole_uart=30) then               ' Matrix-Keyboard
                          #ifndef WeAct then
                             #ifndef PyBoard then
-                      recstr8[0]=27    recstr8[1]="["    recstr8[2]=svar    recstr8[3]=0    com_zeiger=3  com8_zeiger=3
+                      recstr8[0]=27    recstr8[1]=91    recstr8[2]=svar    recstr8[3]=0    com_zeiger=3  com8_zeiger=3
                             #endif
                          #endif
-                   else
-                       recstrusb[0]=27  recstrusb[1]="["  recstrusb[2]=svar  recstrusb[3]=0  com_zeiger=3  usb_zeiger=3  ' Escape-Sequenz
+                   else                                                        ' USB-Keyboard
+                       recstrusb[0]=27  recstrusb[1]=91  recstrusb[2]=svar  recstrusb[3]=0  com_zeiger=3  usb_zeiger=3  ' Escape-Sequenz
                    end if
                 else
-                    if (konsole_uart=8) or (konsole_uart=30) then
+                    if (konsole_uart=8) or (konsole_uart=30) then              ' Matrix-Keyboard
                           #ifndef WeAct then
                              #ifndef PyBoard then
                        recstr8[0]=svar  recstr8[1]=0  com_zeiger=1  com8_zeiger=1
                              #endif
                           #endif
-                    else
+                    else                                                       ' USB-Keyboard
                         recstrusb[0]=svar  recstrusb[1]=0  com_zeiger=1  usb_zeiger=1  ' Nur Zeichen
                     end if
                 end if
@@ -12866,8 +12867,8 @@ while true
 wend
     if debug_flag=0 then  perror=0 end if
     eingabe[n]=0    pstr=eingabe                                               ' String-Ende-Marke
-    if lcd then  
-       TFT_reset_cursor2
+    if TFT_Output then                                                         ' Umgeleitet
+       TFT_reset_cursor2                                                       ' Cursor aus
     end if
     if hex_flag then  uppercase end if                                         ' Bei Hex-Eingabe: Kleinbuchstaben in Grossbuchstaben
     clear_konsole_buffer   cursor_off                                          ' Eingabepuffer loeschen
@@ -18641,15 +18642,16 @@ sub function play_note(dim note_nr, dura as longword, dim velo as float) as word
 end sub
 
 sub procedure process_midi_data
-dim velos as float volatile
-dim svar2 as byte volatile
+const percussion=9
+dim   velos as float volatile
+dim   svar2 as byte  volatile
 
     svar2=midi_byte
     select case midi_byte_nbr
          case 2
               if midi_key_flag<3 then
                  if (svar2=0) or (midi_key_flag=2) then                        ' 3-Byte Note Off
-                    if beat_off then if MIDI_kanal=10 then  midi_byte_nbr=0  midi_key_flag=0  midi_kanal=0 exit end if end if
+                    if beat_off then if MIDI_kanal=percussion then  midi_byte_nbr=0  midi_key_flag=0  midi_kanal=0 exit end if end if
                     if chanel_count then
                        voice_out(midi_kanal)
                     else
@@ -18681,7 +18683,7 @@ dim svar2 as byte volatile
                  midi_note = svar2
                  if midi_key_flag=2 then
                     midi_byte_nbr=0                                            ' 2-Byte Note off
-                    if beat_off then if MIDI_kanal=9 then exit end if end if
+                    if beat_off then if MIDI_kanal=percussion then exit end if end if
                     if chanel_count then
                        voice_out(midi_kanal)
                     else
