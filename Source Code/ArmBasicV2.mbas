@@ -4,18 +4,18 @@ program ArmBasicV2
 'I2C- , SPI-, Modbus-Busses, SD-Card, Sound (with internal and external Hardware), USB-Konsole, USB-, Matrix- and On-Screen-Keyboard
 
 ' This is in principle a one file project. only few libraries/resources are outsourced in extra files
-
+' A BASIC INTERPRETER WRITTEN IN BASIC!
 ' This Program was written by a Non-Programmer. Just for fun and for the little grey cells.
 
 'Boards:
 '======================================
-'#define 407ZG                                                                  ' alternativ
+#define 407ZG                                                                  ' alternativ
 '#define 429IG                                                                  ' alternativ
 '
 '#define 407mini                                                                ' alternativ
-#define 405RG                                                                  ' alternativ
+'#define 405RG                                                                  ' alternativ
 '#define VG   ' for the 407mini-Board but with 405RG-Software                   ' zusätzlich zu 405RG (405er Firmware auf F407VG)
-#define PyBoard                                                                ' zusätzlich zu 405RG (405er Firmware auf PyBoard)
+'#define PyBoard                                                                ' zusätzlich zu 405RG (405er Firmware auf PyBoard)
 '#define WeAct                                                                  ' zusätzlich zu 405RG (405er Firmware auf WeAct Studio Board)
 '#define 411                                                                    ' alternativ
 '#define 401                                                                    ' zusätzlich zu 411   (411er Firmware auf F401)
@@ -75,7 +75,7 @@ const usb_start_adr =0x288                                                     '
 #endif
 
 #ifdef 407ZG then                                                              ' F407ZG-Board   'BasicZG'
-const usb_start_adr =0x28C                                                     ' 288
+const usb_start_adr =0x294                                                     ' 288
 #endif
 
 #ifdef 405RG then                                                              ' zusätzlich:
@@ -18887,7 +18887,7 @@ dim   play_buffer                                          as byte[buffer_size] 
         if header[ln]="d" then
            if header[ln+1]="a" then
               if header[ln+2]="t" then
-                 if header[ln+3]="a" then  break  end if
+                 if header[ln+3]="a" then  break end if
               end if
            end if
         end if
@@ -19225,7 +19225,7 @@ dim n, anzahlparas, voicenr, mwresultat as word     volatile
 '________________________________________________________________________________________________________________________________________
     if sound_init=0 then  p19  swtnl(nosound) exit end if                      ' ab hier play sound
     anzahlparas = get_parameters(2)
-    if (anzahlparas>12) or (anzahlparas=0) or (anzahlparas mod 2) then  p21  exit end if
+    if (anzahlparas=0) or (anzahlparas mod 2) then  p21  exit end if
     if audio_on then  NVIC_IntDisable(IVT_INT_TIM8_UP_TIM13)  CEN_TIM13_CR1_bit=0 end if  ' dds off
     calcf=2.0/float(anzahlparas)
     if g_modulator > calcf then  g_modulator = calcf  end if                   ' LautstärkeKorrektur
@@ -19751,31 +19751,33 @@ end sub
 sub procedure instr_move
 const CS_Hi=(1<<13)
       CS_Lo=(1<<29)
-dim   n, k       as word       volatile
-      TFT_Buffer as word[512]  volatile
+dim   n, k       as word            volatile
+      TFT_Buffer as word[128][128]  volatile
 
     if (TFT_started=0) or (TFT_Type<=TFT_SPI_MAX) then  p19 exit end if
-    if get_parameters(2)<> 6                      then  p02 exit end if
+    if get_parameters(2) < 6                      then  p02 exit end if
     if (para[0]<0) or (para[0]>799)               then  p13 exit end if
     if (para[1]<0) or (para[1]>479)               then  p13 exit end if
-    if (para[2]<1) or (para[2]>256)               then  p13 exit end if
-    if (para[3]<1) or (para[3]>256)               then  p13 exit end if
+    if (para[2]<1) or (para[2]>128)               then  p13 exit end if
+    if (para[3]<1) or (para[3]>128)               then  p13 exit end if
     if (para[4]<0) or (para[4]>799)               then  p13 exit end if
     if (para[5]<0) or (para[5]>479)               then  p13 exit end if
     GPIOD_BSRR=CS_Lo
     for n=0 to para[3] -1
-        Parallel_Set_Address3_SSD1963(word(para[0]), word(para[1])+n, 799, 479)  ' Block lesen
+        Parallel_Set_Address3_SSD1963(word(para[0]), word(para[1])+n, 799, 479)    ' Block lesen
         GPIO_Digital_Input(@GPIOF_BASE,  _GPIO_PINMASK_All)
-        for k=0 to para[2] -1   TFT_Buffer[k]=Parallel_Read_Data16    next k
+        for k=0 to para[2] -1  TFT_Buffer[k][n]=Parallel_Read_Data16    next k
         GPIO_Digital_Output(@GPIOF_BASE, _GPIO_PINMASK_All)
     next n
+    if para[6].0=0 then
+       for n=0 to para[3] -1
+           Parallel_Set_Address_SSD1963(word(para[0]), word(para[1])+n, 799, 479)  ' Block löschen
+           for k=1 to para[2]  Parallel_Write_Data16(tft_backcol)       next k
+       next n
+    end if
     for n=0 to para[3] -1
-        Parallel_Set_Address_SSD1963(word(para[0]), word(para[1])+n, 799, 479)   ' Block löschen
-        for k=1 to para[2]  Parallel_Write_Data16(tft_backcol)  next k
-    next n
-    for n=0 to para[3] -1
-        Parallel_Set_Address_SSD1963(word(para[4]), word(para[5])+n, 799, 479)   ' Block an neue Position
-        for k=0 to para[2] -1   Parallel_Write_Data16(TFT_Buffer[k])  next k
+        Parallel_Set_Address_SSD1963(word(para[4]), word(para[5])+n, 799, 479)     ' Block an neue Position
+        for k=0 to para[2] -1  Parallel_Write_Data16(TFT_Buffer[k][n])  next k
     next n
     GPIOD_BSRR=CS_Hi
 end sub
@@ -24576,13 +24578,11 @@ dim n,m,flstatus as  longword volatile
 end sub
 
 sub procedure instr_locate                                                     ' Anweisung locate
-    para[0]=1  para[1]=1
-    if  get_parameters(1)<2 then  p13 exit end if
-    if pmode=1 then  sup_return   end if
-    if (lcd=0) and (konsole_uart<7) then                                       ' auf Terminal
-       if int_marker then  exit end if                                         ' dauert zu lange
-       if (para[0]>24) or (para[0]<1) or (para[1]>123) or (para[1]<1) then  exit end if
-       vt100_set_cursor(para[0], para[1])                                      ' sende Zeile und Spalte an VT100
+    if get_parameters(1)<2 then  p13 exit end if
+    if pmode=1 then  sup_return           end if
+    if TFT_Output=0 then                                                       ' auf Terminal
+       if (para[0]>30) or (para[0]<1) or (para[1]>130) or (para[1]<1) then exit end if
+       int2_off   vt100_set_cursor(para[0], para[1])   int2_on                 ' sende Zeile und Spalte an VT100
     else                                                                       ' auf TFT-LCD
         if ((para[0]<=TFT_max_z) and (para[0]>=0)) and ((para[1]<TFT_max_s) and (para[1]>=0)) then
            TFT_zeile = para[0]   TFT_spalte = para[1]
